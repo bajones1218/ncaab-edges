@@ -488,54 +488,6 @@
   "daily_pnl": [],
   "pending": [
     {
-      "play": "UConn Huskies -12.5",
-      "units": 3.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Boise State Broncos vs New Mexico Lobos Under 162.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Ohio Bobcats vs Robert Morris Colonials Under 144.5",
-      "units": 3.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Robert Morris Colonials +11.5",
-      "units": 5.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Santa Clara Broncos +2.5",
-      "units": 5.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Butler Bulldogs +8.5",
-      "units": 5.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Idaho Vandals +21.5",
-      "units": 3.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
       "play": "Wagner Seahawks -1.5",
       "units": 2.0,
       "category": "value",
@@ -603,6 +555,54 @@
     },
     {
       "play": "Ohio Bobcats vs Robert Morris Colonials Under 152.5",
+      "units": 5.0,
+      "category": "ou",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Robert Morris Colonials +17.5",
+      "units": 5.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Santa Clara Broncos +2.5",
+      "units": 5.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Butler Bulldogs +8.5",
+      "units": 5.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Idaho Vandals +21.5",
+      "units": 3.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Georgetown Hoyas +24.5",
+      "units": 2.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
+      "units": 5.0,
+      "category": "ou",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Ohio Bobcats vs Robert Morris Colonials Under 162.5",
+      "units": 5.0,
+      "category": "ou",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Boise State Broncos vs New Mexico Lobos Under 152.5",
       "units": 5.0,
       "category": "ou",
       "date": "2026-12-23"
