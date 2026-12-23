@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
 NCAAB Edges page
-- DraftKings + FanDuel (shows both when lines match)
+- DraftKings + FanDuel (combines books when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Stronger Torvik matching to reduce TBD
+- Torvik CSV ratings (more reliable than JSON)
 - Full slate model accuracy tracker
 """
 import requests
 import pytz
 from datetime import datetime
+from io import StringIO
+import csv
 import json
 import os
 import re
@@ -22,41 +24,34 @@ def normalize_name(name):
         return ""
     name = name.lower().strip()
     name = re.sub(r"[^a-z0-9\s]", "", name)
-    replacements = {
-        "state": "st",
-        "st.": "st",
-        "university": "",
-        "college": "",
-        "u ": " ",
-    }
-    for old, new in replacements.items():
-        name = name.replace(old, new)
+    name = name.replace("state", "st").replace("st.", "st")
+    name = name.replace("university", "").replace("college", "")
     return " ".join(name.split())
 
 def get_torvik_ratings():
+    """Pull from Torvik CSV (has headers, more reliable)"""
     try:
-        r = requests.get("https://barttorvik.com/2026_team_results.json", timeout=30)
+        r = requests.get("https://barttorvik.com/2026_team_results.csv", timeout=30)
         r.raise_for_status()
-        data = r.json()
+        reader = csv.DictReader(StringIO(r.text))
         ratings = {}
-        for item in data:
-            if isinstance(item, list) and len(item) > 5:
-                team = str(item[1]).strip()
-                try:
-                    # Torvik JSON structure varies; approximate AdjEM from available fields
-                    adj_o = float(item[4]) if len(item) > 4 else 105.0
-                    adj_d = float(item[6]) if len(item) > 6 else 105.0
-                    adj_em = round(adj_o - adj_d, 1)
-                    tempo = float(item[-1]) if len(item) > 12 else 68.0
-                    entry = {"adj_em": adj_em, "tempo": tempo}
-                    ratings[team] = entry
-                    ratings[normalize_name(team)] = entry
-                except Exception:
-                    continue
-        print(f"Loaded {len(ratings)} Torvik teams")
+        for row in reader:
+            team = row.get("team", "").strip()
+            if not team:
+                continue
+            try:
+                adj_o = float(row.get("adjoe", 105) or 105)
+                adj_d = float(row.get("adjde", 105) or 105)
+                tempo = float(row.get("adjt", 68) or 68)
+                entry = {"adj_em": round(adj_o - adj_d, 1), "tempo": tempo}
+                ratings[team] = entry
+                ratings[normalize_name(team)] = entry
+            except Exception:
+                continue
+        print(f"Loaded {len(ratings)} Torvik teams from CSV")
         return ratings
     except Exception as e:
-        print(f"Torvik error: {e}")
+        print(f"Torvik CSV error: {e}")
         return {}
 
 def get_odds():
@@ -113,15 +108,12 @@ def project_score(home, away, ratings):
         norm = normalize_name(name)
         if norm in ratings:
             return ratings[norm]
-        # Fuzzy match
         for key, val in ratings.items():
             knorm = normalize_name(key)
-            if norm and knorm:
-                if norm in knorm or knorm in norm:
-                    return val
-                # Check last word (common for "St" schools)
-                if norm.split()[-1] == knorm.split()[-1] and len(norm.split()[-1]) > 3:
-                    return val
+            if norm and knorm and (norm in knorm or knorm in norm):
+                return val
+            if norm.split() and knorm.split() and norm.split()[-1] == knorm.split()[-1] and len(norm.split()[-1]) > 3:
+                return val
         return None
     
     h = find_team(home)
@@ -147,8 +139,7 @@ def main():
     odds = get_odds()
     results = load_results()
 
-    # Collect plays, grouping by play text so we can combine books
-    play_map = {}  # key = play text, value = list of book entries
+    play_map = {}
 
     if odds:
         for game in odds:
@@ -182,22 +173,19 @@ def main():
                                     "type": "total"
                                 })
 
-    # Build final lists (combine books when lines match)
     mismatches = []
     totals = []
 
     for play, entries in play_map.items():
         books = sorted(set(e["book"] for e in entries))
         book_str = ", ".join(books)
-        odds_val = entries[0]["odds"]
-        proj = entries[0]["proj"]
         entry = {
             "play": play,
             "edge": "Solid" if "Under" not in play else "Lean",
-            "odds": odds_val,
+            "odds": entries[0]["odds"],
             "book": book_str,
             "units": "1.0" if "Under" not in play else "0.5",
-            "proj": proj
+            "proj": entries[0]["proj"]
         }
         if "Under" in play:
             totals.append(entry)
@@ -218,7 +206,6 @@ def main():
             for p in plays
         ])
 
-    # Parlay from a single sportsbook (prefer the book that appears most)
     parlay_text = "No parlay available"
     parlay_book = ""
     if mismatches or totals:
