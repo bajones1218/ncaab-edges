@@ -81,23 +81,27 @@ def main():
         {"play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "units": "0.5", "note": "Defensive profiles support under"},
     ]
 
-    # Confidence ranking order
     edge_order = {"Strongest": 1, "Solid": 2, "Playable": 3, "Lean": 4}
+    edge_color = {
+        "Strongest": "#81c784",
+        "Solid": "#64b5f6",
+        "Playable": "#90caf9",
+        "Lean": "#b0bec5"
+    }
 
     all_plays = mismatches + overs_unders
     all_plays.sort(key=lambda p: edge_order.get(p["edge"], 99))
-
-    # Re-number after sorting
     for i, p in enumerate(all_plays, 1):
         p["rank"] = i
 
     def build_cards(plays):
         html = ""
         for p in plays:
+            color = edge_color.get(p["edge"], "#e0e0e0")
             html += (
                 '<div class="play-card">'
                 + f'<h3>#{p["rank"]} — {p["play"]}</h3>'
-                + f'<p><strong>Edge:</strong> {p["edge"]} &nbsp;|&nbsp; <strong>Odds:</strong> {p["odds"]} &nbsp;|&nbsp; <strong>Units:</strong> {p["units"]}</p>'
+                + f'<p><strong style="color:{color}">{p["edge"]}</strong> &nbsp;|&nbsp; {p["odds"]} &nbsp;|&nbsp; {p["units"]} units</p>'
                 + f'<p>{p["note"]}</p>'
                 + '</div>'
             )
@@ -106,11 +110,12 @@ def main():
     def build_rows(plays):
         rows = ""
         for p in plays:
+            color = edge_color.get(p["edge"], "#e0e0e0")
             rows += (
                 '<tr>'
                 + f'<td>{p["rank"]}</td>'
                 + f'<td>{p["play"]}</td>'
-                + f'<td>{p["edge"]}</td>'
+                + f'<td style="color:{color};font-weight:600">{p["edge"]}</td>'
                 + f'<td>{p["odds"]}</td>'
                 + f'<td>{p["units"]}</td>'
                 + f'<td>{p["note"]}</td>'
@@ -118,10 +123,18 @@ def main():
             )
         return rows
 
-    # Separate cards still use original order for Top 5 sections
+    # Top plays summary (strongest first)
+    top_summary = ""
+    for p in all_plays[:5]:
+        color = edge_color.get(p["edge"], "#e0e0e0")
+        top_summary += f'<li><strong style="color:{color}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u)</li>'
+
     mismatch_cards = build_cards([{**p, "rank": i} for i, p in enumerate(mismatches, 1)])
     ou_cards = build_cards([{**p, "rank": i} for i, p in enumerate(overs_unders, 1)])
     all_rows = build_rows(all_plays)
+
+    # Plain text for copy button
+    copy_text = "\\n".join([f"{p['rank']}. {p['play']} ({p['edge']}, {p['units']} units)" for p in all_plays])
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -130,22 +143,34 @@ def main():
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NCAAB Edges - {date_str}</title>
 <style>
-body {{ font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.45; }}
-h1,h2,h3 {{ color:#90caf9; margin:10px 0 6px; }}
-.card {{ background:#1e1e1e; border-radius:12px; padding:16px; margin:12px 0; }}
-.play-card {{ background:#252525; border-radius:8px; padding:12px; margin:10px 0; }}
-table {{ width:100%; border-collapse:collapse; font-size:14px; }}
-th,td {{ padding:8px 5px; text-align:left; border-bottom:1px solid #333; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.5; }}
+h1,h2,h3 {{ color:#90caf9; margin:12px 0 8px; }}
+.card {{ background:#1e1e1e; border-radius:12px; padding:16px; margin:14px 0; }}
+.play-card {{ background:#252525; border-radius:10px; padding:14px; margin:12px 0; }}
+table {{ width:100%; border-collapse:collapse; font-size:15px; }}
+th,td {{ padding:10px 6px; text-align:left; border-bottom:1px solid #333; }}
 .positive {{ color:#81c784; }}
-.stats {{ display:flex; gap:16px; flex-wrap:wrap; }}
-.stat {{ background:#252525; padding:10px 14px; border-radius:8px; min-width:80px; text-align:center; }}
-.stat strong {{ display:block; font-size:20px; color:#90caf9; }}
+.stats {{ display:flex; gap:12px; flex-wrap:wrap; }}
+.stat {{ background:#252525; padding:12px 16px; border-radius:10px; min-width:90px; text-align:center; }}
+.stat strong {{ display:block; font-size:22px; color:#90caf9; }}
+button {{ background:#90caf9; color:#121212; border:none; border-radius:8px; padding:12px 18px; font-size:16px; font-weight:600; cursor:pointer; }}
+button:active {{ opacity:0.8; }}
+ul {{ padding-left:20px; }}
+li {{ margin:6px 0; }}
 </style>
 </head>
 <body>
 <h1>NCAAB Edges</h1>
 <p>Snapshot: {date_str} at {time_str}<br>
 Updated once daily at 10 AM EST — does not refresh on open.</p>
+
+<div class="card">
+<h2>Today’s Top Plays</h2>
+<ul>
+{top_summary}
+</ul>
+<button onclick="copyPlays()">Copy Plays</button>
+</div>
 
 <div class="card">
 <h2>Results Tracker (Singles)</h2>
@@ -160,7 +185,7 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>Suggested Units by Confidence</h2>
-<p>Strongest: 1.5 units &nbsp;|&nbsp; Solid: 1.0 unit &nbsp;|&nbsp; Playable: 1.0 unit &nbsp;|&nbsp; Lean: 0.5 unit</p>
+<p><span style="color:#81c784">Strongest</span>: 1.5u &nbsp;|&nbsp; <span style="color:#64b5f6">Solid</span>: 1.0u &nbsp;|&nbsp; <span style="color:#90caf9">Playable</span>: 1.0u &nbsp;|&nbsp; <span style="color:#b0bec5">Lean</span>: 0.5u</p>
 </div>
 
 <div class="card">
@@ -193,6 +218,17 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <p>Wins and losses can be updated in results.json as you grade daily singles.</p>
 <p>Next automatic update: tomorrow at 10 AM EST.</p>
 </div>
+
+<script>
+function copyPlays() {{
+  const text = `{copy_text}`;
+  navigator.clipboard.writeText(text).then(() => {{
+    alert("Plays copied to clipboard");
+  }}).catch(() => {{
+    alert("Copy failed — select and copy manually");
+  }});
+}}
+</script>
 </body>
 </html>"""
 
