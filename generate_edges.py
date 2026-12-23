@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """
-Daily NCAAB Edges generator.
-Runs at 10 AM EST via GitHub Action.
-Writes a frozen, mobile-friendly index.html.
-Previous Day section includes picks, projected scores, actual scores, and results.
+Daily NCAAB Edges generator with Bayesian calibration.
+Runs at 7 AM EST via GitHub Action.
 """
 import requests
 import pytz
@@ -38,11 +36,31 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json", "r") as f:
             return json.load(f)
-    return {"days_run": 0, "wins": 0, "losses": 0, "units": 0.0, "last_date": "", "history": []}
+    return {
+        "days_run": 0,
+        "wins": 0,
+        "losses": 0,
+        "units": 0.0,
+        "last_date": "",
+        "history": [],
+        "edge_stats": {
+            "Strongest": {"alpha": 12, "beta": 8, "wins": 0, "losses": 0},
+            "Solid": {"alpha": 10, "beta": 10, "wins": 0, "losses": 0},
+            "Playable": {"alpha": 9, "beta": 11, "wins": 0, "losses": 0},
+            "Lean": {"alpha": 8, "beta": 12, "wins": 0, "losses": 0}
+        }
+    }
 
 def save_results(results):
     with open("results.json", "w") as f:
         json.dump(results, f, indent=2)
+
+def get_posterior(stats):
+    alpha = stats["alpha"] + stats["wins"]
+    beta = stats["beta"] + stats["losses"]
+    total = alpha + beta
+    win_prob = alpha / total if total > 0 else 0.5
+    return win_prob, alpha, beta
 
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
@@ -50,8 +68,8 @@ def main():
     time_str = now.strftime("%I:%M %p EST")
 
     ratings = get_torvik_ratings(2027)
-
     results = load_results()
+
     if results.get("last_date") != date_str and results.get("last_date") != "":
         results["days_run"] = results.get("days_run", 0) + 1
         results["last_date"] = date_str
@@ -66,6 +84,15 @@ def main():
     units = results.get("units", 0.0)
     total_bets = wins + losses
     accuracy = (wins / total_bets * 100) if total_bets > 0 else 0
+    units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
+
+    # Bayesian posteriors
+    edge_stats = results.get("edge_stats", {})
+    bayes_html = ""
+    for edge in ["Strongest", "Solid", "Playable", "Lean"]:
+        stats = edge_stats.get(edge, {"alpha": 10, "beta": 10, "wins": 0, "losses": 0})
+        win_prob, a, b = get_posterior(stats)
+        bayes_html += f'<div class="stat"><strong>{win_prob:.1%}</strong>{edge}<br><small>α={a:.0f} β={b:.0f}</small></div>'
 
     mismatches = [
         {"play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "units": "1.5", "note": "Home court + clear AdjEM gap vs market", "game": "Seton Hall vs St. John's", "proj": "Seton Hall 68, St. John's 74"},
@@ -84,12 +111,7 @@ def main():
     ]
 
     edge_order = {"Strongest": 1, "Solid": 2, "Playable": 3, "Lean": 4}
-    edge_color = {
-        "Strongest": "#81c784",
-        "Solid": "#64b5f6",
-        "Playable": "#90caf9",
-        "Lean": "#b0bec5"
-    }
+    edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
     all_plays = mismatches + overs_unders
     all_plays.sort(key=lambda p: edge_order.get(p["edge"], 99))
@@ -136,8 +158,6 @@ def main():
 
     copy_text = "\\n".join([f"{p['rank']}. {p['play']} ({p['edge']}, {p['units']} units)" for p in all_plays])
 
-    units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
-
     game_plays = {}
     for p in mismatches + overs_unders:
         game = p["game"]
@@ -156,20 +176,17 @@ def main():
                 proj_line = p["proj"]
 
         if "Seton Hall" in game:
-            market = "Market and most public models are on St. John’s, expecting them to cover comfortably."
-            metrics = "AdjEM and defensive efficiency show a smaller gap than the 8.5-point line, especially at home for Seton Hall. Tempo supports the under."
+            market = "Market and most public models are on St. John’s."
+            metrics = "AdjEM and defensive efficiency show a smaller gap than the line. Tempo supports the under."
         elif "Butler" in game:
-            market = "Consensus leans Marquette on the road."
-            metrics = "Tempo-adjusted efficiency favors Butler more than the number. Defensive profiles support the under."
+            market = "Consensus leans Marquette."
+            metrics = "Tempo-adjusted efficiency favors Butler more than the number."
         elif "Ohio" in game:
-            market = "Market is mixed to slightly favoring the underdog."
-            metrics = "Ohio’s efficiency edge exceeds the spread. Slightly higher tempo gives a modest over lean."
-        elif "Xavier" in game or "Villanova" in game:
-            market = "Public is split between the two sides."
-            metrics = "Defensive efficiency and pace lean toward the underdog and the under."
+            market = "Market is mixed."
+            metrics = "Ohio’s efficiency edge exceeds the spread."
         else:
-            market = "Market consensus is relatively balanced."
-            metrics = "Efficiency and tempo provide a modest edge versus the current number."
+            market = "Public is split."
+            metrics = "Defensive efficiency and pace lean under."
 
         writeups += (
             '<div class="play-card">'
@@ -181,9 +198,8 @@ def main():
             + '</div>'
         )
 
-    # Previous Day section
     history = results.get("history", [])
-    prev_html = "<p>No previous day data yet. This section will populate starting tomorrow with picks, projected scores, actual scores, and results.</p>"
+    prev_html = "<p>No previous day data yet. This section will populate starting tomorrow.</p>"
     if history:
         last = history[-1]
         prev_html = f"<p><strong>{last.get('date', 'Previous')}</strong></p><ul>"
@@ -194,17 +210,9 @@ def main():
             prev_html += f"<li><strong>{item['play']}</strong><br>Proj: {proj} &nbsp;|&nbsp; Actual: {actual} &nbsp;|&nbsp; Result: {outcome}</li>"
         prev_html += "</ul>"
 
-    # Save today's snapshot for tomorrow
     today_snapshot = {
         "date": date_str,
-        "plays": [
-            {
-                "play": p["play"],
-                "proj": p.get("proj", ""),
-                "actual": "Pending",
-                "outcome": "Pending"
-            } for p in all_plays
-        ]
+        "plays": [{"play": p["play"], "proj": p.get("proj", ""), "actual": "Pending", "outcome": "Pending"} for p in all_plays]
     }
     results.setdefault("history", []).append(today_snapshot)
     results["history"] = results["history"][-7:]
@@ -223,12 +231,10 @@ h1,h2,h3 {{ color:#90caf9; margin:12px 0 8px; }}
 .play-card {{ background:#252525; border-radius:10px; padding:14px; margin:12px 0; }}
 table {{ width:100%; border-collapse:collapse; font-size:15px; }}
 th,td {{ padding:10px 6px; text-align:left; border-bottom:1px solid #333; }}
-.positive {{ color:#81c784; }}
 .stats {{ display:flex; gap:12px; flex-wrap:wrap; }}
 .stat {{ background:#252525; padding:12px 16px; border-radius:10px; min-width:90px; text-align:center; }}
 .stat strong {{ display:block; font-size:22px; color:#90caf9; }}
 button {{ background:#90caf9; color:#121212; border:none; border-radius:8px; padding:12px 18px; font-size:16px; font-weight:600; cursor:pointer; }}
-button:active {{ opacity:0.8; }}
 ul {{ padding-left:20px; }}
 li {{ margin:8px 0; }}
 </style>
@@ -236,13 +242,11 @@ li {{ margin:8px 0; }}
 <body>
 <h1>NCAAB Edges</h1>
 <p>Snapshot: {date_str} at {time_str}<br>
-Updated once daily at 10 AM EST — does not refresh on open.</p>
+Updated once daily at 7 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>Today’s Top Plays</h2>
-<ul>
-{top_summary}
-</ul>
+<ul>{top_summary}</ul>
 <button onclick="copyPlays()">Copy Plays</button>
 </div>
 
@@ -255,7 +259,13 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
   <div class="stat"><strong>{accuracy:.1f}%</strong>Accuracy</div>
   <div class="stat"><strong>{units_display}</strong>Units</div>
 </div>
-<p style="margin-top:10px;font-size:14px;">Accuracy and units are based on singles only. Parlays are treated as subsets of the singles. Day 1 begins tomorrow.</p>
+</div>
+
+<div class="card">
+<h2>Bayesian Calibration</h2>
+<p>Current posterior win probability by edge type (updates as results are graded):</p>
+<div class="stats">{bayes_html}</div>
+<p style="margin-top:10px;font-size:14px;">Edit wins/losses inside edge_stats in results.json after grading. Priors are in alpha/beta.</p>
 </div>
 
 <div class="card">
@@ -276,7 +286,6 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <div class="card">
 <h2>Best 3-Leg Parlay</h2>
 <p><strong>Seton Hall +8.5 + Butler +8.5 + Seton Hall vs St. John's Under 145.5</strong></p>
-<p>Highest-probability independent edges from the ranked list.</p>
 </div>
 
 <div class="card">
