@@ -261,7 +261,16 @@ def project_score(home, away, ratings, factors=None):
     hca = 3.5 + min(h.get("games", 0) / 40, 0.5)
     margin = (em_diff * 0.7) + hca
     tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
-    base_total = tempo * 2.05
+    # Approximate ORtg/DRtg from AdjEM (league avg ~106)
+    lg = 106.0
+    h_ortg = lg + h.get("adj_em_blend", 0) / 2
+    h_drtg = lg - h.get("adj_em_blend", 0) / 2
+    a_ortg = lg + a.get("adj_em_blend", 0) / 2
+    a_drtg = lg - a.get("adj_em_blend", 0) / 2
+    # Efficiency-based expected points
+    h_pts = ((h_ortg + a_drtg) / 2) * tempo / 100
+    a_pts = ((a_ortg + h_drtg) / 2) * tempo / 100
+    base_total = h_pts + a_pts
     total_adj = 0.0
     if factors:
         hf = af = None
