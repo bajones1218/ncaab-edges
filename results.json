@@ -472,5 +472,69 @@
       "date": "2026-12-23",
       "games": []
     }
-  ]
+  ],
+  "value_wins": 0,
+  "value_losses": 0,
+  "value_units": 0.0,
+  "ou_wins": 0,
+  "ou_losses": 0,
+  "ou_units": 0.0,
+  "parlay2_wins": 0,
+  "parlay2_losses": 0,
+  "parlay2_units": 0.0,
+  "parlay3_wins": 0,
+  "parlay3_losses": 0,
+  "parlay3_units": 0.0,
+  "daily_pnl": [],
+  "pending": [
+    {
+      "play": "Robert Morris Colonials +8.5",
+      "units": 1.25,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Santa Clara Broncos +2.5",
+      "units": 1.25,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Butler Bulldogs +8.5",
+      "units": 1.25,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Idaho Vandals +21.5",
+      "units": 1.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "UConn Huskies -12.5",
+      "units": 1.0,
+      "category": "value",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
+      "units": 1.25,
+      "category": "ou",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "Boise State Broncos vs New Mexico Lobos Under 162.5",
+      "units": 1.25,
+      "category": "ou",
+      "date": "2026-12-23"
+    },
+    {
+      "play": "NJIT Highlanders vs Wagner Seahawks Under 149.5",
+      "units": 1.25,
+      "category": "ou",
+      "date": "2026-12-23"
+    }
+  ],
+  "clv_log": []
 }
