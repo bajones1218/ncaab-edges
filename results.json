@@ -14,71 +14,6 @@
           "outcome": "Pending"
         },
         {
-          "play": "Wagner Seahawks -5.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Wagner Seahawks -5.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
           "play": "Robert Morris Colonials +6.5",
           "proj": "TBD",
           "actual": "Pending",
@@ -454,6 +389,71 @@
         {
           "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
           "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "plays": [
+        {
+          "play": "Wagner Seahawks -2.5",
+          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Robert Morris Colonials +6.5",
+          "proj": "Robert Morris Colonials 73, Ohio Bobcats 65",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -12.5",
+          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -13.5",
+          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "New Mexico Lobos -3.5",
+          "proj": "New Mexico Lobos 73, Boise State Broncos 67",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 123.5",
+          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 125.5",
+          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
+          "proj": "Robert Morris Colonials 73, Ohio Bobcats 65",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
+          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Georgetown Hoyas vs UConn Huskies Under 144.5",
+          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
           "actual": "Pending",
           "outcome": "Pending"
         }
