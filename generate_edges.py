@@ -52,7 +52,6 @@ def main():
 
     ratings = get_torvik_ratings(2027)
 
-    # Load and increment days run
     results = load_results()
     results["days_run"] += 1
     save_results(results)
@@ -63,7 +62,6 @@ def main():
     total_bets = wins + losses
     accuracy = (wins / total_bets * 100) if total_bets > 0 else 0
 
-    # Structured plays
     mismatches = [
         {"rank": 1, "play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "note": "Home court + clear AdjEM gap vs market"},
         {"rank": 2, "play": "Butler +8.5", "edge": "Solid", "odds": "-110", "note": "Marquette away + tempo mismatch"},
@@ -73,11 +71,11 @@ def main():
     ]
 
     overs_unders = [
-        {"rank": 1, "play": "Under 145.5", "edge": "Solid", "odds": "-110", "note": "Slower combined tempo + defensive efficiency"},
-        {"rank": 2, "play": "Under 142", "edge": "Lean", "odds": "-110", "note": "Four factors favor lower scoring"},
-        {"rank": 3, "play": "Over 151.5", "edge": "Lean", "odds": "-110", "note": "Higher tempo matchup"},
-        {"rank": 4, "play": "Under 148", "edge": "Lean", "odds": "-110", "note": "Pace and efficiency align under"},
-        {"rank": 5, "play": "Under 146.5", "edge": "Lean", "odds": "-115", "note": "Defensive profiles support under"},
+        {"rank": 1, "play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "note": "Slower combined tempo + defensive efficiency"},
+        {"rank": 2, "play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "note": "Four factors favor lower scoring"},
+        {"rank": 3, "play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "note": "Higher tempo matchup"},
+        {"rank": 4, "play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "note": "Pace and efficiency align under"},
+        {"rank": 5, "play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "note": "Defensive profiles support under"},
     ]
 
     def build_cards(plays):
@@ -85,110 +83,4 @@ def main():
         for p in plays:
             html += (
                 '<div class="play-card">'
-                f'<h3>#{p["rank"]} — {p["play"]}</h3>'
-                f'<p><strong>Edge:</strong> {p["edge"]} &nbsp;|&nbsp; <strong>Odds:</strong> {p["odds"]}</p>'
-                f'<p>{p["note"]}</p>'
-                '</div>'
-            )
-        return html
-
-    def build_rows(plays):
-        rows = ""
-        for p in plays:
-            rows += (
-                f'<tr>'
-                f'<td>{p["rank"]}</td>'
-                f'<td>{p["play"]}</td>'
-                f'<td>{p["edge"]}</td>'
-                f'<td>{p["odds"]}</td>'
-                f'<td>{p["note"]}</td>'
-                f'</tr>'
-            )
-        return rows
-
-    mismatch_cards = build_cards(mismatches)
-    ou_cards = build_cards(overs_unders)
-    all_rows = build_rows(mismatches + overs_unders)
-
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NCAAB Edges - {date_str}</title>
-<style>
-body {{ font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.45; }}
-h1,h2,h3 {{ color:#90caf9; margin:10px 0 6px; }}
-.card {{ background:#1e1e1e; border-radius:12px; padding:16px; margin:12px 0; }}
-.play-card {{ background:#252525; border-radius:8px; padding:12px; margin:10px 0; }}
-table {{ width:100%; border-collapse:collapse; font-size:14px; }}
-th,td {{ padding:8px 5px; text-align:left; border-bottom:1px solid #333; }}
-.positive {{ color:#81c784; }}
-.bankroll {{ font-size:18px; font-weight:600; }}
-.stats {{ display:flex; gap:16px; flex-wrap:wrap; }}
-.stat {{ background:#252525; padding:10px 14px; border-radius:8px; min-width:80px; text-align:center; }}
-.stat strong {{ display:block; font-size:20px; color:#90caf9; }}
-</style>
-</head>
-<body>
-<h1>NCAAB Edges</h1>
-<p>Snapshot: {date_str} at {time_str}<br>
-Updated once daily at 10 AM EST — does not refresh on open.</p>
-
-<div class="card">
-<h2>Results Tracker (Singles)</h2>
-<div class="stats">
-  <div class="stat"><strong>{days}</strong>Days Run</div>
-  <div class="stat"><strong>{wins}</strong>Wins</div>
-  <div class="stat"><strong>{losses}</strong>Losses</div>
-  <div class="stat"><strong>{accuracy:.1f}%</strong>Accuracy</div>
-</div>
-<p style="margin-top:10px;font-size:14px;">Accuracy is based on singles only. Parlays are treated as subsets of the singles.</p>
-</div>
-
-<div class="card">
-<h2>Bankroll</h2>
-<p class="bankroll">Starting bankroll: $100</p>
-<p>Units based on 1–1.5% of $100 ($1.00–$1.50 per unit).</p>
-<p>To restart the bankroll, clear this browser’s local storage for the page or open in a private tab.</p>
-</div>
-
-<div class="card">
-<h2>Top 5 Mismatches</h2>
-{mismatch_cards}
-</div>
-
-<div class="card">
-<h2>Top 5 Over/Under</h2>
-{ou_cards}
-</div>
-
-<div class="card">
-<h2>Best 3-Leg Parlay</h2>
-<p><strong>Seton Hall +8.5 + Butler +8.5 + Under 145.5</strong></p>
-<p>Highest-probability independent edges from the ranked list.</p>
-</div>
-
-<div class="card">
-<h2>Full Ranked Board</h2>
-<table>
-<tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Note</th></tr>
-{all_rows}
-</table>
-</div>
-
-<div class="card">
-<h2>Notes</h2>
-<p class="positive">This is a frozen daily snapshot for consistent result tracking.</p>
-<p>Wins and losses can be updated in results.json as you grade daily singles.</p>
-<p>Next automatic update: tomorrow at 10 AM EST.</p>
-</div>
-</body>
-</html>"""
-
-    with open("index.html", "w", encoding="utf-8") as f:
-        f.write(html)
-    print(f"index.html written for {date_str}")
-
-if __name__ == "__main__":
-    main()
+                f'<h3>#{
