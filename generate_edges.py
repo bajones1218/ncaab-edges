@@ -166,6 +166,8 @@ def get_odds():
 
     # Fetch current odds
     current = []
+    if not ODDS_API_KEY:
+        print("WARNING: ODDS_API_KEY not set")
     if ODDS_API_KEY:
         try:
             params = {
@@ -185,6 +187,12 @@ def get_odds():
     if not snapshot and current:
         with open(snapshot_file, "w") as f:
             json.dump({"date": today, "odds": current}, f)
+        print(f"Saved snapshot with {len(current)} games")
+        return current
+
+    # If we have current but no snapshot, just use current
+    if not snapshot:
+        print("No snapshot, using current odds")
         return current
 
     # Merge: started games use snapshot; not-started use current
@@ -209,8 +217,8 @@ def get_odds():
         elif snap:
             result.append(snap)
 
-    print(f"Using {sum(1 for g in result if g in snapshot)} snapshot lines for started games")
-    return result
+    print(f"Merged: {len(result)} games ({len(snapshot)} from snapshot)")
+    return result if result else current
 
 def load_results():
     if os.path.exists("results.json"):
