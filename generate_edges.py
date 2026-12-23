@@ -463,7 +463,9 @@ def main():
         legs = unique_parlay[:n]
         if not legs:
             return 0
-        return round(sum(p["units"] for p in legs) / len(legs), 2)
+        # Use half the smallest leg, capped at 1u
+        smallest = min(p["units"] for p in legs)
+        return round(min(smallest * 0.5, 1.0), 2)
 
     def parlay_text(n):
         legs = unique_parlay[:n]
