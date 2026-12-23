@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Full NCAAB Edges page
-- Live odds
-- Projected scores from Torvik efficiency + tempo
+NCAAB Edges page
+- DraftKings + FanDuel line shopping
+- Parlay locked to a single sportsbook
+- Sportsbook shown next to odds
+- Torvik projected scores
 - Separate Singles and Parlay trackers
-- Top 5 Mismatches + Top 5 Totals
 """
 import requests
 import pytz
@@ -32,15 +33,20 @@ def get_torvik_ratings(year=2027):
                     "tempo": float(row.get("adjt", 0) or 0),
                 }
         return ratings
-    except Exception as e:
-        print(f"Torvik error: {e}")
+    except Exception:
         return {}
 
 def get_odds():
     if not ODDS_API_KEY:
         return []
     try:
-        params = {"apiKey": ODDS_API_KEY, "regions": "us", "markets": "spreads,totals", "oddsFormat": "american"}
+        params = {
+            "apiKey": ODDS_API_KEY,
+            "regions": "us",
+            "markets": "spreads,totals",
+            "oddsFormat": "american",
+            "bookmakers": "draftkings,fanduel"
+        }
         r = requests.get(ODDS_API_URL, params=params, timeout=30)
         r.raise_for_status()
         return r.json()
@@ -73,16 +79,14 @@ def save_results(results):
         json.dump(results, f, indent=2)
 
 def project_score(home, away, ratings):
-    """Simple projected score using AdjEM differential and average tempo."""
     h = ratings.get(home, {})
     a = ratings.get(away, {})
     if not h or not a:
         return "TBD"
     em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
     tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
-    # Rough conversion: ~0.7 points per AdjEM point + home court ~3.5
     margin = (em_diff * 0.7) + 3.5
-    total = tempo * 2.05  # rough points per possession scaling
+    total = tempo * 2.05
     home_score = (total + margin) / 2
     away_score = (total - margin) / 2
     return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
@@ -104,30 +108,40 @@ def main():
             home = game.get("home_team", "")
             away = game.get("away_team", "")
             proj = project_score(home, away, ratings)
-            for book in game.get("bookmakers", [])[:1]:
+
+            for book in game.get("bookmakers", []):
+                book_key = book.get("key", "").lower()
+                book_name = "DraftKings" if book_key == "draftkings" else "FanDuel" if book_key == "fanduel" else book_key
+
                 for market in book.get("markets", []):
-                    if market["key"] == "spreads" and len(mismatches) < 5:
+                    if market["key"] == "spreads" and len(mismatches) < 8:
                         for o in market["outcomes"]:
                             if o["name"] == home:
                                 mismatches.append({
                                     "play": f"{home} {o.get('point', 0):+.1f}",
                                     "edge": "Solid",
-                                    "odds": "-110",
+                                    "odds": o.get("price", -110),
+                                    "book": book_name,
                                     "units": "1.0",
                                     "proj": proj,
                                     "note": "Live spread"
                                 })
-                    if market["key"] == "totals" and len(totals) < 5:
+                    if market["key"] == "totals" and len(totals) < 8:
                         for o in market["outcomes"]:
                             if o["name"] == "Over":
                                 totals.append({
                                     "play": f"{away} vs {home} Under {o.get('point', 0)}",
                                     "edge": "Lean",
-                                    "odds": "-110",
+                                    "odds": o.get("price", -110),
+                                    "book": book_name,
                                     "units": "0.5",
                                     "proj": proj,
                                     "note": "Live total"
                                 })
+
+    # Keep top 5 of each
+    mismatches = mismatches[:5]
+    totals = totals[:5]
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
@@ -135,12 +149,26 @@ def main():
         if not plays:
             return "<li>No plays available</li>"
         return "".join([
-            f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u)<br>Proj: {p.get("proj", "TBD")}</li>'
+            f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u)<br>'
+            f'Odds: {p["odds"]} ({p["book"]}) — Proj: {p.get("proj", "TBD")}</li>'
             for p in plays
         ])
 
-    parlay_plays = (mismatches[:2] + totals[:1])[:3]
-    parlay_text = " + ".join([p["play"] for p in parlay_plays]) if parlay_plays else "No parlay available"
+    # Build parlay from a single sportsbook
+    parlay_text = "No parlay available"
+    parlay_book = ""
+    if mismatches or totals:
+        # Prefer the book that appears most in top plays
+        book_counts = {}
+        for p in (mismatches + totals):
+            book_counts[p["book"]] = book_counts.get(p["book"], 0) + 1
+        preferred_book = max(book_counts, key=book_counts.get) if book_counts else "DraftKings"
+
+        same_book_plays = [p for p in (mismatches + totals) if p["book"] == preferred_book]
+        parlay_legs = same_book_plays[:3]
+        if parlay_legs:
+            parlay_text = " + ".join([p["play"] for p in parlay_legs])
+            parlay_book = preferred_book
 
     units = results.get("units", 0.0)
     units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
@@ -193,7 +221,7 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>The model compares efficiency and tempo metrics to the current market lines and generates its own projected scores. The largest mismatches are ranked highest. Singles and parlays are tracked separately. All picks are frozen at 7 AM EST.</p>
+<p>The model compares Torvik efficiency and tempo to live lines from DraftKings and FanDuel. The largest mismatches are ranked highest. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
@@ -228,8 +256,9 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
 </div>
 
 <div class="card">
-<h2>Best 3-Leg Parlay</h2>
+<h2>Best 3-Leg Parlay ({parlay_book})</h2>
 <p><strong>{parlay_text}</strong></p>
+<p>All legs from the same sportsbook.</p>
 </div>
 
 <div class="card">
