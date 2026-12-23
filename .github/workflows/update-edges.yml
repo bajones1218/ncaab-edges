@@ -22,7 +22,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install requests pytz pandas numpy
+        run: pip install requests pytz pandas numpy pyarrow
 
       - name: Generate edges page
         env:
