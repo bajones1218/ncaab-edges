@@ -8,72 +8,6 @@
       "date": "2026-12-23",
       "plays": [
         {
-          "play": "Seton Hall +8.5",
-          "proj": "Seton Hall 68, St. John's 74",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Butler +8.5",
-          "proj": "Butler 65, Marquette 71",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Seton Hall vs St. John's Under 145.5",
-          "proj": "142",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio -6.5",
-          "proj": "Ohio 78, Miami (OH) 70",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Xavier +6",
-          "proj": "Xavier 67, Villanova 71",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Villanova +7.5",
-          "proj": "Villanova 71, Xavier 67",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Butler vs Marquette Under 142",
-          "proj": "136",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio vs Miami (OH) Over 151.5",
-          "proj": "148",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Xavier vs Villanova Under 148",
-          "proj": "138",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Creighton vs Providence Under 146.5",
-          "proj": "141",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ],
-      "graded": false
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
           "play": "Wagner Seahawks -4.5",
           "outcome": "Pending"
         },
@@ -429,6 +363,71 @@
         },
         {
           "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "plays": [
+        {
+          "play": "Wagner Seahawks -5.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Wagner Seahawks -4.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Robert Morris Colonials +6.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Robert Morris Colonials +6.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -12.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
           "proj": "TBD",
           "actual": "Pending",
           "outcome": "Pending"
