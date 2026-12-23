@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 NCAAB Edges page
-- DraftKings + FanDuel (combines books when lines match)
+- DraftKings + FanDuel with best-odds selection
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- SportsDataverse ratings for projected scores (team names, not IDs)
-- Full slate model accuracy tracker
+- SportsDataverse ratings for projected scores
+- Under/Over recommendation matches projected total vs line
 """
 import requests
 import pytz
@@ -26,7 +26,6 @@ def normalize_name(name):
     name = re.sub(r"[^a-z0-9\s]", "", name)
     name = name.replace("state", "st").replace("st.", "st")
     name = name.replace("university", "").replace("college", "")
-    # Strip common mascots
     mascots = ["seahawks", "colonials", "huskies", "lobos", "highlanders", "bobcats",
                "hoyas", "broncos", "golden eagles", "bulldogs", "wildcats", "eagles",
                "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks"]
@@ -38,12 +37,10 @@ def normalize_name(name):
 
 def get_sportsdataverse_ratings():
     try:
-        # Ratings
         r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/mbb_ratings/mbb_ratings_2026.parquet", timeout=30)
         r.raise_for_status()
         ratings_df = pd.read_parquet(BytesIO(r.content))
 
-        # Team names
         r2 = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/mbb_groups/mbb_team_group_seasons.parquet", timeout=30)
         r2.raise_for_status()
         names_df = pd.read_parquet(BytesIO(r2.content))
@@ -136,12 +133,14 @@ def project_score(home, away, ratings):
         total = tempo * 2.05
         home_score = (total + margin) / 2
         away_score = (total - margin) / 2
-        return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
-    if not h:
-        print(f"Unmatched home: {home}")
-    if not a:
-        print(f"Unmatched away: {away}")
-    return "TBD"
+        return f"{home} {home_score:.0f}, {away} {away_score:.0f}", total
+    return "TBD", None
+
+def best_odds(entries):
+    """Return the entry with the best (highest) American odds"""
+    if not entries:
+        return None
+    return max(entries, key=lambda e: e["odds"])
 
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
@@ -152,13 +151,14 @@ def main():
     odds = get_odds()
     results = load_results()
 
-    play_map = {}
+    # Group by game + side
+    game_plays = {}
 
     if odds:
         for game in odds:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
-            proj_text = project_score(home, away, ratings)
+            proj_text, proj_total = project_score(home, away, ratings)
 
             for book in game.get("bookmakers", []):
                 book_key = book.get("key", "").lower()
@@ -168,45 +168,61 @@ def main():
                     if market["key"] == "spreads":
                         for o in market["outcomes"]:
                             if o["name"] == home:
-                                play = f"{home} {o.get('point', 0):+.1f}"
-                                play_map.setdefault(play, []).append({
+                                key = f"{home}|spread"
+                                game_plays.setdefault(key, []).append({
+                                    "play": f"{home} {o.get('point', 0):+.1f}",
                                     "odds": o.get("price", -110),
                                     "book": book_name,
                                     "proj": proj_text,
-                                    "type": "spread"
+                                    "type": "spread",
+                                    "line": o.get("point", 0)
                                 })
                     if market["key"] == "totals":
                         for o in market["outcomes"]:
-                            if o["name"] == "Over":
-                                play = f"{away} vs {home} Under {o.get('point', 0)}"
-                                play_map.setdefault(play, []).append({
+                            if o["name"] in ("Over", "Under"):
+                                line = o.get("point", 0)
+                                side = o["name"]
+                                # Only recommend the side that matches the projection
+                                if proj_total is not None:
+                                    if side == "Over" and proj_total <= line:
+                                        continue
+                                    if side == "Under" and proj_total >= line:
+                                        continue
+                                key = f"{away} vs {home}|total|{side}"
+                                game_plays.setdefault(key, []).append({
+                                    "play": f"{away} vs {home} {side} {line}",
                                     "odds": o.get("price", -110),
                                     "book": book_name,
                                     "proj": proj_text,
-                                    "type": "total"
+                                    "type": "total",
+                                    "line": line
                                 })
 
-    mismatches = []
-    totals = []
+    # Pick best odds per unique play
+    final_plays = []
+    for key, entries in game_plays.items():
+        if not entries:
+            continue
+        # Group by exact line
+        by_line = {}
+        for e in entries:
+            by_line.setdefault(e["line"], []).append(e)
+        for line, line_entries in by_line.items():
+            best = best_odds(line_entries)
+            # If multiple books have the same best odds, list them
+            same_odds = [e for e in line_entries if e["odds"] == best["odds"]]
+            books = sorted(set(e["book"] for e in same_odds))
+            final_plays.append({
+                "play": best["play"],
+                "edge": "Solid" if best["type"] == "spread" else "Lean",
+                "odds": best["odds"],
+                "book": ", ".join(books),
+                "units": "1.0" if best["type"] == "spread" else "0.5",
+                "proj": best["proj"]
+            })
 
-    for play, entries in play_map.items():
-        books = sorted(set(e["book"] for e in entries))
-        book_str = ", ".join(books)
-        entry = {
-            "play": play,
-            "edge": "Solid" if "Under" not in play else "Lean",
-            "odds": entries[0]["odds"],
-            "book": book_str,
-            "units": "1.0" if "Under" not in play else "0.5",
-            "proj": entries[0]["proj"]
-        }
-        if "Under" in play:
-            totals.append(entry)
-        else:
-            mismatches.append(entry)
-
-    mismatches = mismatches[:5]
-    totals = totals[:5]
+    mismatches = [p for p in final_plays if "Under" not in p["play"] and "Over" not in p["play"]][:5]
+    totals = [p for p in final_plays if "Under" in p["play"] or "Over" in p["play"]][:5]
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
@@ -289,7 +305,7 @@ If the page looks old, hard-refresh or open in a private tab.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>Projected scores use SportsDataverse efficiency and tempo. When DraftKings and FanDuel offer the same number, both are shown. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
+<p>Projected scores use SportsDataverse efficiency and tempo. Over/Under recommendations match the projected total vs the line. When books differ, only the best odds are shown. When odds are the same, both books are listed. The parlay is built entirely from one sportsbook. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
