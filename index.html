@@ -1,27 +1,54 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NCAAB Edges - 2026-12-23</title>
 <style>
-body { font-family: -apple-system, sans-serif; background:#121212; color:#e0e0e0; padding:16px; }
-.card { background:#1e1e1e; border-radius:12px; padding:16px; margin:12px 0; }
+body { font-family: -apple-system, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.5; }
+h1,h2 { color:#90caf9; }
+.card { background:#1e1e1e; border-radius:12px; padding:16px; margin:14px 0; }
+.stats { display:flex; gap:10px; flex-wrap:wrap; }
+.stat { background:#252525; padding:12px; border-radius:10px; text-align:center; min-width:80px; }
+.stat strong { display:block; font-size:20px; color:#90caf9; }
 </style>
 </head>
 <body>
 <h1>NCAAB Edges</h1>
-<p>Snapshot: 2026-12-23 at 11:42 AM EST</p>
+<p>Snapshot: 2026-12-23 at 11:46 AM EST<br>Updated once daily at 7 AM EST.</p>
+
 <div class="card">
 <h2>How This Works</h2>
-<p>The model compares efficiency and tempo metrics to the current market lines. The largest mismatches are ranked highest.</p>
+<p>The model compares team efficiency and tempo to the current market lines. The largest mismatches are ranked highest and receive stronger unit recommendations. Results are tracked and confidence is updated over time with Bayesian calibration. All picks are frozen at 7 AM EST.</p>
 </div>
+
 <div class="card">
-<h2>Today’s Plays</h2>
-<ul><li>Wagner Seahawks -4.5 (Solid)</li><li>NJIT Highlanders vs Wagner Seahawks Under 131.0 (Lean)</li><li>Robert Morris Colonials +6.0 (Solid)</li><li>Ohio Bobcats vs Robert Morris Colonials Under 149.0 (Lean)</li><li>UConn Huskies -12.5 (Solid)</li></ul>
+<h2>Today’s Top Plays</h2>
+<ul><li><strong style="color:#64b5f6">Wagner Seahawks -4.5</strong> (Solid, 1.0u)</li><li><strong style="color:#b0bec5">NJIT Highlanders vs Wagner Seahawks Under 131.0</strong> (Lean, 0.5u)</li><li><strong style="color:#64b5f6">Robert Morris Colonials +6.0</strong> (Solid, 1.0u)</li><li><strong style="color:#b0bec5">Ohio Bobcats vs Robert Morris Colonials Under 149.0</strong> (Lean, 0.5u)</li><li><strong style="color:#64b5f6">UConn Huskies -12.5</strong> (Solid, 1.0u)</li></ul>
 </div>
+
 <div class="card">
-<p>Live odds: Yes</p>
+<h2>Results Tracker</h2>
+<div class="stats">
+<div class="stat"><strong>0</strong>Days</div>
+<div class="stat"><strong>0</strong>Wins</div>
+<div class="stat"><strong>0</strong>Losses</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Bayesian Calibration</h2>
+<div class="stats"><div class="stat"><strong>50.0%</strong>Strongest</div><div class="stat"><strong>50.0%</strong>Solid</div><div class="stat"><strong>50.0%</strong>Playable</div><div class="stat"><strong>50.0%</strong>Lean</div></div>
+</div>
+
+<div class="card">
+<h2>Live Odds Status</h2>
+<p>Live odds connected</p>
+</div>
+
+<div class="card">
+<h2>Previous Day</h2>
+<p><strong>2026-12-23</strong></p><ul><li>Seton Hall +8.5 — Pending</li><li>Butler +8.5 — Pending</li><li>Seton Hall vs St. John's Under 145.5 — Pending</li><li>Ohio -6.5 — Pending</li><li>Xavier +6 — Pending</li><li>Villanova +7.5 — Pending</li><li>Butler vs Marquette Under 142 — Pending</li><li>Ohio vs Miami (OH) Over 151.5 — Pending</li><li>Xavier vs Villanova Under 148 — Pending</li><li>Creighton vs Providence Under 146.5 — Pending</li></ul>
 </div>
 </body>
 </html>

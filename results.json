@@ -200,6 +200,83 @@
         }
       ],
       "graded": false
+    },
+    {
+      "date": "2026-12-23",
+      "plays": [
+        {
+          "play": "Wagner Seahawks -4.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 131.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Robert Morris Colonials +6.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -12.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "New Mexico Lobos -3.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Boise State Broncos vs New Mexico Lobos Under 163.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Butler Bulldogs +7.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Oregon St Beavers -2.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Dayton Flyers -16.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "SE Louisiana Lions vs Dayton Flyers Under 142.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Arizona St Sun Devils -21.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Idaho Vandals vs Arizona St Sun Devils Under 145.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Seton Hall Pirates +7.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "St. John's Red Storm vs Seton Hall Pirates Under 141.5",
+          "outcome": "Pending"
+        }
+      ]
     }
   ],
   "edge_stats": {}
