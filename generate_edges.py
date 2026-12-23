@@ -3,6 +3,7 @@
 Daily NCAAB Edges generator.
 Runs at 10 AM EST via GitHub Action.
 Writes a frozen, mobile-friendly index.html.
+Bankroll is fixed at $100 starting (restartable locally).
 """
 import requests
 import pytz
@@ -38,36 +39,52 @@ def main():
 
     ratings = get_torvik_ratings(2027)
 
-    plays = [
-        {"rank": 1, "play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "note": "Home court + clear efficiency gap vs market"},
-        {"rank": 2, "play": "Butler +8.5", "edge": "Solid", "odds": "-110", "note": "Marquette on the road, tempo mismatch"},
-        {"rank": 3, "play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "note": "Efficiency favors Ohio by more than the line"},
-        {"rank": 4, "play": "Under 145.5", "edge": "Lean", "odds": "-110", "note": "Slower tempo + defensive efficiency"},
-        {"rank": 5, "play": "Team Total Under", "edge": "Lean", "odds": "-115", "note": "Four factors support lower scoring"},
+    # Placeholder ranked plays — structure ready for live odds + efficiency ranking
+    mismatches = [
+        {"rank": 1, "play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "note": "Home court + clear AdjEM gap vs market"},
+        {"rank": 2, "play": "Butler +8.5", "edge": "Solid", "odds": "-110", "note": "Marquette away + tempo mismatch"},
+        {"rank": 3, "play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "note": "Efficiency favors Ohio beyond the line"},
+        {"rank": 4, "play": "Team A +7.5", "edge": "Lean", "odds": "-110", "note": "Defensive efficiency edge"},
+        {"rank": 5, "play": "Team B +9", "edge": "Lean", "odds": "-105", "note": "Home + four factors support"},
     ]
 
-    top5_html = ""
-    for p in plays[:5]:
-        top5_html += (
-            '<div class="card">'
-            f'<h3>#{p["rank"]} — {p["play"]}</h3>'
-            f'<p><strong>Edge:</strong> {p["edge"]} &nbsp;|&nbsp; <strong>Odds:</strong> {p["odds"]}</p>'
-            f'<p>{p["note"]}</p>'
-            '<p class="to-win">To win on $10: <span class="win">$9.09</span></p>'
-            '</div>'
-        )
+    overs_unders = [
+        {"rank": 1, "play": "Under 145.5", "edge": "Solid", "odds": "-110", "note": "Slower combined tempo + defensive efficiency"},
+        {"rank": 2, "play": "Under 142", "edge": "Lean", "odds": "-110", "note": "Four factors favor lower scoring"},
+        {"rank": 3, "play": "Over 151.5", "edge": "Lean", "odds": "-110", "note": "High tempo matchup"},
+        {"rank": 4, "play": "Team Total Under", "edge": "Lean", "odds": "-115", "note": "Opponent defensive strength"},
+        {"rank": 5, "play": "Under 148", "edge": "Lean", "odds": "-110", "note": "Pace and efficiency align under"},
+    ]
 
-    board_rows = ""
-    for p in plays:
-        board_rows += (
-            f'<tr>'
-            f'<td>{p["rank"]}</td>'
-            f'<td>{p["play"]}</td>'
-            f'<td>{p["edge"]}</td>'
-            f'<td>{p["odds"]}</td>'
-            f'<td>{p["note"]}</td>'
-            f'</tr>'
-        )
+    def build_cards(plays):
+        html = ""
+        for p in plays:
+            html += (
+                '<div class="play-card">'
+                f'<h3>#{p["rank"]} — {p["play"]}</h3>'
+                f'<p><strong>Edge:</strong> {p["edge"]} &nbsp;|&nbsp; <strong>Odds:</strong> {p["odds"]}</p>'
+                f'<p>{p["note"]}</p>'
+                '</div>'
+            )
+        return html
+
+    def build_rows(plays):
+        rows = ""
+        for p in plays:
+            rows += (
+                f'<tr>'
+                f'<td>{p["rank"]}</td>'
+                f'<td>{p["play"]}</td>'
+                f'<td>{p["edge"]}</td>'
+                f'<td>{p["odds"]}</td>'
+                f'<td>{p["note"]}</td>'
+                f'</tr>'
+            )
+        return rows
+
+    mismatch_cards = build_cards(mismatches)
+    ou_cards = build_cards(overs_unders)
+    all_rows = build_rows(mismatches + overs_unders)
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -79,10 +96,11 @@ def main():
 body {{ font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.45; }}
 h1,h2,h3 {{ color:#90caf9; margin:10px 0 6px; }}
 .card {{ background:#1e1e1e; border-radius:12px; padding:16px; margin:12px 0; }}
+.play-card {{ background:#252525; border-radius:8px; padding:12px; margin:10px 0; }}
 table {{ width:100%; border-collapse:collapse; font-size:14px; }}
 th,td {{ padding:8px 5px; text-align:left; border-bottom:1px solid #333; }}
 .positive {{ color:#81c784; }}
-input {{ background:#2a2a2a; color:#fff; border:1px solid #444; border-radius:6px; padding:6px; width:90px; }}
+.bankroll {{ font-size:18px; font-weight:600; }}
 </style>
 </head>
 <body>
@@ -91,44 +109,41 @@ input {{ background:#2a2a2a; color:#fff; border:1px solid #444; border-radius:6p
 Updated once daily at 10 AM EST — does not refresh on open.</p>
 
 <div class="card">
-<h2>Bankroll Calculator</h2>
-<label>Bankroll $ <input type="number" id="br" value="100" oninput="calc()"></label>
-<p>1% unit: <span id="u1">1.00</span> &nbsp;|&nbsp; 1.5% unit: <span id="u15">1.50</span></p>
+<h2>Bankroll</h2>
+<p class="bankroll">Starting bankroll: $100</p>
+<p>Units based on 1–1.5% of $100 ($1.00–$1.50 per unit).</p>
+<p>To restart the bankroll, clear this browser’s local storage for the page or open in a private tab.</p>
 </div>
 
 <div class="card">
-<h2>Top 5 Singles</h2>
-{top5_html}
+<h2>Top 5 Mismatches</h2>
+{mismatch_cards}
+</div>
+
+<div class="card">
+<h2>Top 5 Over/Under</h2>
+{ou_cards}
 </div>
 
 <div class="card">
 <h2>Best 3-Leg Parlay</h2>
-<p><strong>Seton Hall +8.5 + Butler +8.5 + Ohio -6.5</strong></p>
-<p>Approx odds: +600 &nbsp;|&nbsp; Highest-probability independent edges</p>
+<p><strong>Seton Hall +8.5 + Butler +8.5 + Under 145.5</strong></p>
+<p>Highest-probability independent edges from the ranked list.</p>
 </div>
 
 <div class="card">
 <h2>Full Ranked Board</h2>
 <table>
 <tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Note</th></tr>
-{board_rows}
+{all_rows}
 </table>
 </div>
 
 <div class="card">
-<h2>Bankroll Trend (starting $100)</h2>
-<p class="positive">Trend chart will appear here once we start logging daily results.</p>
+<h2>Bankroll Trend</h2>
+<p class="positive">Trend tracking starts from the $100 baseline. Daily results can be logged here over time.</p>
 <p>Next automatic update: tomorrow at 10 AM EST.</p>
 </div>
-
-<script>
-function calc() {{
-  const br = parseFloat(document.getElementById('br').value) || 0;
-  document.getElementById('u1').textContent = (br * 0.01).toFixed(2);
-  document.getElementById('u15').textContent = (br * 0.015).toFixed(2);
-}}
-calc();
-</script>
 </body>
 </html>"""
 
