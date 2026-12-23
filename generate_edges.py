@@ -2,19 +2,39 @@
 """
 Full NCAAB Edges page
 - Live odds
+- Projected scores from Torvik efficiency + tempo
 - Separate Singles and Parlay trackers
 - Top 5 Mismatches + Top 5 Totals
-- Projected scores + Best Parlay
-- Previous Day limited to the day's actual plays
 """
 import requests
 import pytz
 from datetime import datetime
+from io import StringIO
+import csv
 import json
 import os
 
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
+
+def get_torvik_ratings(year=2027):
+    url = f"https://barttorvik.com/{year}_team_results.csv"
+    try:
+        r = requests.get(url, timeout=30)
+        r.raise_for_status()
+        reader = csv.DictReader(StringIO(r.text))
+        ratings = {}
+        for row in reader:
+            team = row.get("team", "").strip()
+            if team:
+                ratings[team] = {
+                    "adj_em": float(row.get("adjem", 0) or 0),
+                    "tempo": float(row.get("adjt", 0) or 0),
+                }
+        return ratings
+    except Exception as e:
+        print(f"Torvik error: {e}")
+        return {}
 
 def get_odds():
     if not ODDS_API_KEY:
@@ -52,16 +72,27 @@ def save_results(results):
     with open("results.json", "w") as f:
         json.dump(results, f, indent=2)
 
-def get_posterior(stats):
-    a = stats["alpha"] + stats["wins"]
-    b = stats["beta"] + stats["losses"]
-    return a / (a + b) if (a + b) > 0 else 0.5
+def project_score(home, away, ratings):
+    """Simple projected score using AdjEM differential and average tempo."""
+    h = ratings.get(home, {})
+    a = ratings.get(away, {})
+    if not h or not a:
+        return "TBD"
+    em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
+    tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
+    # Rough conversion: ~0.7 points per AdjEM point + home court ~3.5
+    margin = (em_diff * 0.7) + 3.5
+    total = tempo * 2.05  # rough points per possession scaling
+    home_score = (total + margin) / 2
+    away_score = (total - margin) / 2
+    return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
 
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
     date_str = now.strftime("%Y-%m-%d")
     time_str = now.strftime("%I:%M %p EST")
 
+    ratings = get_torvik_ratings()
     odds = get_odds()
     results = load_results()
 
@@ -72,6 +103,7 @@ def main():
         for game in odds:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
+            proj = project_score(home, away, ratings)
             for book in game.get("bookmakers", [])[:1]:
                 for market in book.get("markets", []):
                     if market["key"] == "spreads" and len(mismatches) < 5:
@@ -82,7 +114,7 @@ def main():
                                     "edge": "Solid",
                                     "odds": "-110",
                                     "units": "1.0",
-                                    "proj": "TBD",
+                                    "proj": proj,
                                     "note": "Live spread"
                                 })
                     if market["key"] == "totals" and len(totals) < 5:
@@ -93,7 +125,7 @@ def main():
                                     "edge": "Lean",
                                     "odds": "-110",
                                     "units": "0.5",
-                                    "proj": "TBD",
+                                    "proj": proj,
                                     "note": "Live total"
                                 })
 
@@ -103,15 +135,13 @@ def main():
         if not plays:
             return "<li>No plays available</li>"
         return "".join([
-            f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u) — Proj: {p.get("proj", "TBD")}</li>'
+            f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u)<br>Proj: {p.get("proj", "TBD")}</li>'
             for p in plays
         ])
 
-    # Best parlay from top plays
     parlay_plays = (mismatches[:2] + totals[:1])[:3]
     parlay_text = " + ".join([p["play"] for p in parlay_plays]) if parlay_plays else "No parlay available"
 
-    # Trackers
     units = results.get("units", 0.0)
     units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
     p_units = results.get("parlay_units", 0.0)
@@ -119,11 +149,9 @@ def main():
 
     total_graded = results.get("wins", 0) + results.get("losses", 0)
     accuracy = (results.get("wins", 0) / total_graded * 100) if total_graded > 0 else 0
-
     p_total = results.get("parlay_wins", 0) + results.get("parlay_losses", 0)
     p_accuracy = (results.get("parlay_wins", 0) / p_total * 100) if p_total > 0 else 0
 
-    # Previous day — only the plays we actually published
     history = results.get("history", [])
     prev_html = "<p>No previous day data yet.</p>"
     if history:
@@ -133,7 +161,6 @@ def main():
             prev_html += f"<li>{item.get('play', '')} — Proj: {item.get('proj', '—')} — Actual: {item.get('actual', 'Pending')} — {item.get('outcome', 'Pending')}</li>"
         prev_html += "</ul>"
 
-    # Save only today's selected plays
     today_plays = mismatches + totals
     results.setdefault("history", []).append({
         "date": date_str,
@@ -156,7 +183,7 @@ h1,h2 {{ color:#90caf9; margin:12px 0 8px; }}
 .stat {{ background:#252525; padding:12px 16px; border-radius:10px; min-width:90px; text-align:center; }}
 .stat strong {{ display:block; font-size:22px; color:#90caf9; }}
 ul {{ padding-left:20px; }}
-li {{ margin:6px 0; }}
+li {{ margin:8px 0; }}
 </style>
 </head>
 <body>
@@ -166,7 +193,7 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>The model compares efficiency and tempo metrics to the current market lines. The largest mismatches are ranked highest. Singles and parlays are tracked separately. All picks are frozen at 7 AM EST.</p>
+<p>The model compares efficiency and tempo metrics to the current market lines and generates its own projected scores. The largest mismatches are ranked highest. Singles and parlays are tracked separately. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
@@ -203,7 +230,6 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
 <div class="card">
 <h2>Best 3-Leg Parlay</h2>
 <p><strong>{parlay_text}</strong></p>
-<p>Built from the highest-ranked independent edges.</p>
 </div>
 
 <div class="card">
