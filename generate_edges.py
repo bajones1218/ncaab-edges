@@ -4,7 +4,7 @@ NCAAB Edges page
 - DraftKings + FanDuel (combines books when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik metrics + hardcoded aliases for projected scores
+- Torvik metrics with mascot stripping for projected scores
 - Full slate model accuracy tracker
 """
 import requests
@@ -19,63 +19,51 @@ import re
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
 
-# Common name differences between Odds API and Torvik
 ALIASES = {
-    "st. john's": "st. john's",
-    "saint john's": "st. john's",
-    "st johns": "st. john's",
     "uconn": "connecticut",
     "connecticut": "uconn",
-    "miami fl": "miami fl",
-    "miami (fl)": "miami fl",
-    "usc": "southern california",
-    "southern california": "usc",
     "ole miss": "mississippi",
     "mississippi": "ole miss",
     "pitt": "pittsburgh",
     "pittsburgh": "pitt",
-    "unlv": "unlv",
-    "nevada las vegas": "unlv",
-    "ucf": "central florida",
-    "central florida": "ucf",
-    "smu": "smu",
-    "southern methodist": "smu",
-    "tcu": "tcu",
-    "texas christian": "tcu",
-    "byu": "byu",
-    "brigham young": "byu",
-    "lsu": "lsu",
-    "louisiana state": "lsu",
-    "vcu": "vcu",
-    "virginia commonwealth": "vcu",
-    "umass": "massachusetts",
-    "massachusetts": "umass",
-    "uri": "rhode island",
-    "rhode island": "uri",
-    "uab": "uab",
-    "alabama birmingham": "uab",
-    "utsa": "utsa",
-    "texas san antonio": "utsa",
-    "unt": "north texas",
-    "north texas": "unt",
-    "fau": "florida atlantic",
-    "florida atlantic": "fau",
-    "fiu": "florida international",
-    "florida international": "fiu",
-    "niu": "northern illinois",
-    "northern illinois": "niu",
-    "wku": "western kentucky",
-    "western kentucky": "wku",
-    "eku": "eastern kentucky",
-    "eastern kentucky": "eku",
-    "morehead st": "morehead state",
-    "morehead state": "morehead st",
+    "usc": "southern california",
+    "southern california": "usc",
+    "miami fl": "miami fl",
+    "miami": "miami fl",
+    "st johns": "st. john's",
+    "st. john's": "st. john's",
+    "saint john's": "st. john's",
 }
+
+def strip_mascot(name):
+    """Remove common mascot/nickname from end of team name"""
+    if not name:
+        return ""
+    name = name.lower().strip()
+    # Common mascots to strip
+    mascots = [
+        "seahawks", "colonials", "huskies", "lobos", "highlanders", "bobcats",
+        "hoyas", "broncos", "golden eagles", "bulldogs", "wildcats", "eagles",
+        "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks",
+        "falcons", "cougars", "mustangs", "aggies", "longhorns", "sooners",
+        "jayhawks", "cyclones", "mountaineers", "cavaliers", "hokies", "seminoles",
+        "gators", "volunteers", "crimson tide", "razorbacks", "rebels", "gamecocks",
+        "tar heels", "blue devils", "demon deacons", "wolfpack", "orange", "hurricanes",
+        "spartans", "wolverines", "badgers", "hoosiers", "boilermakers", "illini",
+        "hawkeyes", "gophers", "cornhuskers", "buffaloes", "utes", "beavers",
+        "ducks", "cougars", "huskies", "sun devils", "wildcats", "bruins",
+        "trojans", "cardinal", "aztecs", "rebels", "runnin' rebels", "wolf pack"
+    ]
+    for mascot in mascots:
+        if name.endswith(" " + mascot):
+            name = name[:-(len(mascot)+1)].strip()
+            break
+    return name
 
 def normalize_name(name):
     if not name:
         return ""
-    name = name.lower().strip()
+    name = strip_mascot(name)
     name = re.sub(r"[^a-z0-9\s]", "", name)
     name = name.replace("state", "st").replace("st.", "st")
     name = name.replace("university", "").replace("college", "")
