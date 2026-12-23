@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 NCAAB Edges page
-- DraftKings + FanDuel line shopping
-- Parlay locked to a single sportsbook
+- DraftKings + FanDuel
+- Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik projected scores
+- Improved Torvik name matching for projected scores
 - Separate Singles and Parlay trackers
 """
 import requests
@@ -18,6 +18,14 @@ import os
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
 
+def normalize_name(name):
+    if not name:
+        return ""
+    name = name.lower().strip()
+    for suffix in [" state", " st.", " st", " university", " u", " college"]:
+        name = name.replace(suffix, "")
+    return name.strip()
+
 def get_torvik_ratings(year=2027):
     url = f"https://barttorvik.com/{year}_team_results.csv"
     try:
@@ -28,10 +36,12 @@ def get_torvik_ratings(year=2027):
         for row in reader:
             team = row.get("team", "").strip()
             if team:
-                ratings[team] = {
+                data = {
                     "adj_em": float(row.get("adjem", 0) or 0),
                     "tempo": float(row.get("adjt", 0) or 0),
                 }
+                ratings[team] = data
+                ratings[normalize_name(team)] = data
         return ratings
     except Exception:
         return {}
@@ -79,10 +89,28 @@ def save_results(results):
         json.dump(results, f, indent=2)
 
 def project_score(home, away, ratings):
-    h = ratings.get(home, {})
-    a = ratings.get(away, {})
+    if not ratings:
+        return "TBD"
+    
+    h = ratings.get(home) or ratings.get(normalize_name(home))
+    a = ratings.get(away) or ratings.get(normalize_name(away))
+    
+    if not h:
+        home_norm = normalize_name(home)
+        for key, val in ratings.items():
+            if home_norm and (home_norm in normalize_name(key) or normalize_name(key) in home_norm):
+                h = val
+                break
+    if not a:
+        away_norm = normalize_name(away)
+        for key, val in ratings.items():
+            if away_norm and (away_norm in normalize_name(key) or normalize_name(key) in away_norm):
+                a = val
+                break
+    
     if not h or not a:
         return "TBD"
+    
     em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
     tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
     margin = (em_diff * 0.7) + 3.5
@@ -139,7 +167,6 @@ def main():
                                     "note": "Live total"
                                 })
 
-    # Keep top 5 of each
     mismatches = mismatches[:5]
     totals = totals[:5]
 
@@ -154,11 +181,10 @@ def main():
             for p in plays
         ])
 
-    # Build parlay from a single sportsbook
+    # Parlay from a single sportsbook
     parlay_text = "No parlay available"
     parlay_book = ""
     if mismatches or totals:
-        # Prefer the book that appears most in top plays
         book_counts = {}
         for p in (mismatches + totals):
             book_counts[p["book"]] = book_counts.get(p["book"], 0) + 1
@@ -217,7 +243,8 @@ li {{ margin:8px 0; }}
 <body>
 <h1>NCAAB Edges</h1>
 <p>Snapshot: {date_str} at {time_str}<br>
-Updated once daily at 7 AM EST — does not refresh on open.</p>
+Updated once daily at 7 AM EST — does not refresh on open.<br>
+If the page looks old, hard-refresh or open in a private tab.</p>
 
 <div class="card">
 <h2>How This Works</h2>
