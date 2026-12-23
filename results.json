@@ -9,119 +9,6 @@
       "plays": [
         {
           "play": "Wagner Seahawks -4.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 131.0",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.0",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.0",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "New Mexico Lobos -3.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Boise State Broncos vs New Mexico Lobos Under 163.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Butler Bulldogs +7.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Oregon St Beavers -2.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Dayton Flyers -17.0",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "SE Louisiana Lions vs Dayton Flyers Under 142.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Arizona St Sun Devils -21.0",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Idaho Vandals vs Arizona St Sun Devils Under 145.0",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Seton Hall Pirates +7.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "St. John's Red Storm vs Seton Hall Pirates Under 141.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Wagner Seahawks -4.5",
           "outcome": "Pending"
         },
         {
@@ -481,6 +368,71 @@
         },
         {
           "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "plays": [
+        {
+          "play": "Wagner Seahawks -5.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Robert Morris Colonials +6.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -12.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -13.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "New Mexico Lobos -3.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Boise State Broncos vs New Mexico Lobos Under 163.5",
+          "proj": "TBD",
+          "actual": "Pending",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
           "proj": "TBD",
           "actual": "Pending",
           "outcome": "Pending"
