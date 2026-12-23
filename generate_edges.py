@@ -202,7 +202,7 @@ def get_odds():
             commence = datetime.fromisoformat(curr["commence_time"].replace("Z", "+00:00"))
         elif snap and snap.get("commence_time"):
             commence = datetime.fromisoformat(snap["commence_time"].replace("Z", "+00:00"))
-        if commence and commence < now and snap:
+        if commence and commence.replace(tzinfo=None) < now.replace(tzinfo=None) and snap:
             result.append(snap)
         elif curr:
             result.append(curr)
