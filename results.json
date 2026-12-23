@@ -390,6 +390,51 @@
           "outcome": "Pending"
         }
       ]
+    },
+    {
+      "date": "2026-12-23",
+      "plays": [
+        {
+          "play": "Wagner Seahawks -4.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Robert Morris Colonials +6.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "UConn Huskies -12.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "New Mexico Lobos -3.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Butler Bulldogs +7.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "NJIT Highlanders vs Wagner Seahawks Under 131.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.0",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Boise State Broncos vs New Mexico Lobos Under 163.5",
+          "outcome": "Pending"
+        },
+        {
+          "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
+          "outcome": "Pending"
+        }
+      ]
     }
   ],
   "edge_stats": {}
