@@ -33,6 +33,18 @@ def normalize_name(name):
             break
     return " ".join(name.split())
 
+
+def alt_confidence(proj_margin, line):
+    """Estimate confidence for an alternate line based on cushion."""
+    cushion = abs(proj_margin) - abs(line)
+    if cushion >= 10:
+        return 80
+    if cushion >= 7:
+        return 72
+    if cushion >= 4:
+        return 64
+    return 55
+
 def edge_to_label(edge_points, tempo_penalty=0):
     edge = abs(edge_points) - tempo_penalty
     if edge >= 12:
@@ -140,7 +152,7 @@ def load_results():
         "parlay3_wins", "parlay3_losses", "parlay3_units",
         "parlay4_wins", "parlay4_losses", "parlay4_units",
         "model_wins", "model_losses", "model_games"
-    ]} | {"last_date": "", "history": []}
+    ]} | {"last_date": "", "history": [], "daily_pnl": [], "start_bankroll": 100}
 
 def save_results(results):
     with open("results.json", "w") as f:
@@ -301,8 +313,14 @@ def main():
     spreads = [p for p in final_plays if p["type"] == "spread"]
     totals = [p for p in final_plays if p["type"] == "total"]
 
-    # Safest: highest confidence first
-    safest = sorted(spreads, key=lambda x: x["conf"], reverse=True)[:5]
+    # Safest: highest confidence first; boost if cushion is large
+    for p in spreads:
+        cushion = abs(p.get("edge_size", 0))
+        if cushion >= 8:
+            p["conf"] = max(p["conf"], 78)
+        elif cushion >= 5:
+            p["conf"] = max(p["conf"], 68)
+    safest = sorted(spreads, key=lambda x: (x["conf"], x["edge_size"]), reverse=True)[:5]
     # Value: biggest edge (price mismatch)
     value = sorted(spreads, key=lambda x: x["edge_size"], reverse=True)[:5]
     # Under 15: spreads with line < 15, sorted by edge
@@ -385,11 +403,38 @@ def main():
             f"<p><strong>{play}</strong> ({p['edge']} {conf}%)<br>"
             f"Projected score: {proj}. Market odds {odds} at {book}. "
             f"The model sees a {edge:.1f}-point edge versus the current line. "
+            f"A larger cushion (projected margin well above the line) raises confidence. "
             f"This ranks as a {p['edge'].lower()} opportunity based on efficiency and tempo metrics. "
             f"Key factors include the efficiency gap and recent form relative to season averages. "
             f"Confidence is estimated at {conf}% given the edge size and historical calibration.</p>"
         )
     analysis_html = "".join(analysis_items) if analysis_items else "<p>No analysis available.</p>"
+
+    # P/L tracking (fake $100 start)
+    start_bank = results.get("start_bankroll", 100)
+    total_units = results.get("units", 0)
+    current_bank = start_bank + (total_units * start_bank)
+    pnl = current_bank - start_bank
+    pnl_pct = (pnl / start_bank * 100) if start_bank else 0
+
+    # Simulated period returns (placeholder until history accumulates)
+    day_pnl = results.get("daily_pnl", [{}])[-1].get("pnl", 0) if results.get("daily_pnl") else 0
+    month_pnl = sum(d.get("pnl", 0) for d in results.get("daily_pnl", [])[-30:])
+    ytd_pnl = pnl
+
+    pnl_html = f"""
+    <div class="card">
+    <h2>Profit / Loss (Starting $100)</h2>
+    <div class="stats">
+      <div class="stat"><strong>${current_bank:.0f}</strong>Current</div>
+      <div class="stat"><strong>${pnl:+.0f}</strong>All-time</div>
+      <div class="stat"><strong>${day_pnl:+.0f}</strong>1 Day</div>
+      <div class="stat"><strong>${month_pnl:+.0f}</strong>1 Month</div>
+      <div class="stat"><strong>${ytd_pnl:+.0f}</strong>YTD</div>
+    </div>
+    <p style="font-size:12px;color:#aaa;margin-top:6px;">Based on tracked units at $100 bankroll. Updates as results are graded.</p>
+    </div>
+    """
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -419,6 +464,8 @@ Updated once daily at 7 AM EST. Example dollars on ${BANKROLL} bankroll.</p>
 <h2>How This Works</h2>
 <p style="font-size:13px;">Spreads use blended AdjEM + home court. Totals add four-factor and form adjustments. Only sides the projection supports are shown. Safest ranks by confidence; Value ranks by edge size. Parlays prefer one sportsbook.</p>
 </div>
+
+{pnl_html}
 
 {tracker_html("Safest Plays Tracker", results.get("safest_wins",0), results.get("safest_losses",0), results.get("safest_units",0))}
 {tracker_html("Value Plays Tracker", results.get("value_wins",0), results.get("value_losses",0), results.get("value_units",0))}
