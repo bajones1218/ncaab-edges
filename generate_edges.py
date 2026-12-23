@@ -331,7 +331,7 @@ def main():
             dollars = p["units"] * BANKROLL
             items.append(
                 f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u ~ ${dollars:.0f})<br>'
-                f'Odds: {p["odds"]} ({p["book"]}) â Proj: {p.get("proj", "TBD")}</li>'
+                f'Odds: {p["odds"]} ({p["book"]}) - Proj: {p.get("proj", "TBD")}</li>'
             )
         return "".join(items)
 
@@ -368,7 +368,7 @@ def main():
         last = history[-1]
         prev_html = f"<p><strong>{last.get('date', '')}</strong></p><ul>"
         for item in last.get("plays", []):
-            prev_html += f"<li>{item.get('play', '')} â Proj: {item.get('proj', 'â')} â Actual: {item.get('actual', 'Pending')} â {item.get('outcome', 'Pending')}</li>"
+            prev_html += f"<li>{item.get('play', '')} - Proj: {item.get('proj', '-')} - Actual: {item.get('actual', 'Pending')} - {item.get('outcome', 'Pending')}</li>"
         prev_html += "</ul>"
 
     today_plays = mismatches + totals
@@ -399,7 +399,7 @@ li {{ margin:8px 0; }}
 <body>
 <h1>NCAAB Edges</h1>
 <p>Snapshot: {date_str} at {time_str}<br>
-Updated once daily at 7 AM EST â does not refresh on open.<br>
+Updated once daily at 7 AM EST - does not refresh on open.<br>
 If the page looks old, hard-refresh or open in a private tab.<br>
 Example dollars based on a ${BANKROLL} bankroll.</p>
 
@@ -410,7 +410,7 @@ Example dollars based on a ${BANKROLL} bankroll.</p>
 
 <div class="card">
 <h2>Model Accuracy (Full Slate)</h2>
-<p>This measures how often the modelâs projected side covers the number across <strong>every game</strong>, not just the top plays.</p>
+<p>This measures how often the model's projected side covers the number across <strong>every game</strong>, not just the top plays.</p>
 <div class="stats">
   <div class="stat"><strong>{results.get('model_games', 0)}</strong>Games</div>
   <div class="stat"><strong>{results.get('model_wins', 0)}</strong>Wins</div>
