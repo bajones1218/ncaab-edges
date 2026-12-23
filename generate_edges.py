@@ -3,8 +3,9 @@
 Daily NCAAB Edges generator.
 Runs at 10 AM EST via GitHub Action.
 Writes a frozen, mobile-friendly index.html.
-Bankroll fixed at $100 starting.
+Suggested units by confidence. No bankroll input.
 Tracks cumulative results (days run, W/L, accuracy on singles).
+Days run only increments once per calendar day.
 """
 import requests
 import pytz
@@ -39,7 +40,7 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json", "r") as f:
             return json.load(f)
-    return {"days_run": 0, "wins": 0, "losses": 0}
+    return {"days_run": 0, "wins": 0, "losses": 0, "last_date": ""}
 
 def save_results(results):
     with open("results.json", "w") as f:
@@ -53,8 +54,11 @@ def main():
     ratings = get_torvik_ratings(2027)
 
     results = load_results()
-    results["days_run"] += 1
-    save_results(results)
+    # Only increment days_run if this is a new calendar day
+    if results.get("last_date") != date_str:
+        results["days_run"] += 1
+        results["last_date"] = date_str
+        save_results(results)
 
     days = results["days_run"]
     wins = results["wins"]
@@ -63,19 +67,19 @@ def main():
     accuracy = (wins / total_bets * 100) if total_bets > 0 else 0
 
     mismatches = [
-        {"rank": 1, "play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "note": "Home court + clear AdjEM gap vs market"},
-        {"rank": 2, "play": "Butler +8.5", "edge": "Solid", "odds": "-110", "note": "Marquette away + tempo mismatch"},
-        {"rank": 3, "play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "note": "Efficiency favors Ohio beyond the line"},
-        {"rank": 4, "play": "Xavier +6", "edge": "Lean", "odds": "-110", "note": "Defensive efficiency edge"},
-        {"rank": 5, "play": "Villanova +7.5", "edge": "Lean", "odds": "-105", "note": "Home + four factors support"},
+        {"rank": 1, "play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "units": "1.5", "note": "Home court + clear AdjEM gap vs market"},
+        {"rank": 2, "play": "Butler +8.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Marquette away + tempo mismatch"},
+        {"rank": 3, "play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "units": "1.0", "note": "Efficiency favors Ohio beyond the line"},
+        {"rank": 4, "play": "Xavier +6", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Defensive efficiency edge"},
+        {"rank": 5, "play": "Villanova +7.5", "edge": "Lean", "odds": "-105", "units": "0.5", "note": "Home + four factors support"},
     ]
 
     overs_unders = [
-        {"rank": 1, "play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "note": "Slower combined tempo + defensive efficiency"},
-        {"rank": 2, "play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "note": "Four factors favor lower scoring"},
-        {"rank": 3, "play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "note": "Higher tempo matchup"},
-        {"rank": 4, "play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "note": "Pace and efficiency align under"},
-        {"rank": 5, "play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "note": "Defensive profiles support under"},
+        {"rank": 1, "play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Slower combined tempo + defensive efficiency"},
+        {"rank": 2, "play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Four factors favor lower scoring"},
+        {"rank": 3, "play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Higher tempo matchup"},
+        {"rank": 4, "play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Pace and efficiency align under"},
+        {"rank": 5, "play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "units": "0.5", "note": "Defensive profiles support under"},
     ]
 
     def build_cards(plays):
@@ -84,7 +88,7 @@ def main():
             html += (
                 '<div class="play-card">'
                 + f'<h3>#{p["rank"]} — {p["play"]}</h3>'
-                + f'<p><strong>Edge:</strong> {p["edge"]} &nbsp;|&nbsp; <strong>Odds:</strong> {p["odds"]}</p>'
+                + f'<p><strong>Edge:</strong> {p["edge"]} &nbsp;|&nbsp; <strong>Odds:</strong> {p["odds"]} &nbsp;|&nbsp; <strong>Units:</strong> {p["units"]}</p>'
                 + f'<p>{p["note"]}</p>'
                 + '</div>'
             )
@@ -99,6 +103,7 @@ def main():
                 + f'<td>{p["play"]}</td>'
                 + f'<td>{p["edge"]}</td>'
                 + f'<td>{p["odds"]}</td>'
+                + f'<td>{p["units"]}</td>'
                 + f'<td>{p["note"]}</td>'
                 + '</tr>'
             )
@@ -122,7 +127,6 @@ h1,h2,h3 {{ color:#90caf9; margin:10px 0 6px; }}
 table {{ width:100%; border-collapse:collapse; font-size:14px; }}
 th,td {{ padding:8px 5px; text-align:left; border-bottom:1px solid #333; }}
 .positive {{ color:#81c784; }}
-.bankroll {{ font-size:18px; font-weight:600; }}
 .stats {{ display:flex; gap:16px; flex-wrap:wrap; }}
 .stat {{ background:#252525; padding:10px 14px; border-radius:8px; min-width:80px; text-align:center; }}
 .stat strong {{ display:block; font-size:20px; color:#90caf9; }}
@@ -145,10 +149,8 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 </div>
 
 <div class="card">
-<h2>Bankroll</h2>
-<p class="bankroll">Starting bankroll: $100</p>
-<p>Units based on 1–1.5% of $100 ($1.00–$1.50 per unit).</p>
-<p>To restart the bankroll, clear this browser’s local storage for the page or open in a private tab.</p>
+<h2>Suggested Units by Confidence</h2>
+<p>Strongest: 1.5 units &nbsp;|&nbsp; Solid: 1.0 unit &nbsp;|&nbsp; Playable: 1.0 unit &nbsp;|&nbsp; Lean: 0.5 unit</p>
 </div>
 
 <div class="card">
@@ -170,7 +172,7 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <div class="card">
 <h2>Full Ranked Board</h2>
 <table>
-<tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Note</th></tr>
+<tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Units</th><th>Note</th></tr>
 {all_rows}
 </table>
 </div>
