@@ -4,7 +4,7 @@ NCAAB Edges page
 - DraftKings + FanDuel (combines books when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik metrics for projected scores (aggressive name matching)
+- Torvik metrics + hardcoded aliases for projected scores
 - Full slate model accuracy tracker
 """
 import requests
@@ -19,6 +19,59 @@ import re
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
 
+# Common name differences between Odds API and Torvik
+ALIASES = {
+    "st. john's": "st. john's",
+    "saint john's": "st. john's",
+    "st johns": "st. john's",
+    "uconn": "connecticut",
+    "connecticut": "uconn",
+    "miami fl": "miami fl",
+    "miami (fl)": "miami fl",
+    "usc": "southern california",
+    "southern california": "usc",
+    "ole miss": "mississippi",
+    "mississippi": "ole miss",
+    "pitt": "pittsburgh",
+    "pittsburgh": "pitt",
+    "unlv": "unlv",
+    "nevada las vegas": "unlv",
+    "ucf": "central florida",
+    "central florida": "ucf",
+    "smu": "smu",
+    "southern methodist": "smu",
+    "tcu": "tcu",
+    "texas christian": "tcu",
+    "byu": "byu",
+    "brigham young": "byu",
+    "lsu": "lsu",
+    "louisiana state": "lsu",
+    "vcu": "vcu",
+    "virginia commonwealth": "vcu",
+    "umass": "massachusetts",
+    "massachusetts": "umass",
+    "uri": "rhode island",
+    "rhode island": "uri",
+    "uab": "uab",
+    "alabama birmingham": "uab",
+    "utsa": "utsa",
+    "texas san antonio": "utsa",
+    "unt": "north texas",
+    "north texas": "unt",
+    "fau": "florida atlantic",
+    "florida atlantic": "fau",
+    "fiu": "florida international",
+    "florida international": "fiu",
+    "niu": "northern illinois",
+    "northern illinois": "niu",
+    "wku": "western kentucky",
+    "western kentucky": "wku",
+    "eku": "eastern kentucky",
+    "eastern kentucky": "eku",
+    "morehead st": "morehead state",
+    "morehead state": "morehead st",
+}
+
 def normalize_name(name):
     if not name:
         return ""
@@ -26,7 +79,8 @@ def normalize_name(name):
     name = re.sub(r"[^a-z0-9\s]", "", name)
     name = name.replace("state", "st").replace("st.", "st")
     name = name.replace("university", "").replace("college", "")
-    return " ".join(name.split())
+    name = " ".join(name.split())
+    return ALIASES.get(name, name)
 
 def get_torvik_ratings():
     try:
@@ -98,25 +152,15 @@ def save_results(results):
 def find_team(name, ratings):
     if not name or not ratings:
         return None
-    # Exact
-    if name in ratings:
-        return ratings[name]
-    # Normalized exact
     norm = normalize_name(name)
     if norm in ratings:
         return ratings[norm]
-    # Contains match
+    if name in ratings:
+        return ratings[name]
     for key, val in ratings.items():
         knorm = normalize_name(key)
         if norm and knorm and (norm in knorm or knorm in norm):
             return val
-    # Last word match (handles "State" schools)
-    name_last = norm.split()[-1] if norm.split() else ""
-    if len(name_last) > 3:
-        for key, val in ratings.items():
-            knorm = normalize_name(key)
-            if knorm.split() and knorm.split()[-1] == name_last:
-                return val
     return None
 
 def project_score(home, away, ratings):
@@ -132,7 +176,6 @@ def project_score(home, away, ratings):
         away_score = (total - margin) / 2
         return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
     
-    # Log unmatched for debugging
     if not h:
         print(f"Unmatched home: {home}")
     if not a:
