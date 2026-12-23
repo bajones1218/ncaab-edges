@@ -344,17 +344,7 @@ def main():
     game_plays = {}
 
     if odds:
-        now_utc = datetime.now(pytz.UTC)
         for game in odds:
-            # Skip games that have already started
-            commence = game.get("commence_time")
-            if commence:
-                try:
-                    start = datetime.fromisoformat(commence.replace("Z", "+00:00"))
-                    if start < now_utc:
-                        continue
-                except Exception:
-                    pass
             home = game.get("home_team", "")
             away = game.get("away_team", "")
             proj_text, proj_margin, proj_total, tempo_penalty, h_rating, a_rating = project_score(home, away, ratings, factors)
