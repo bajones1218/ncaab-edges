@@ -5,22 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NCAAB Edges - 2026-12-23</title>
 <style>
-body { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.45; }
-h1,h2,h3 { color:#90caf9; margin:10px 0 6px; }
-.card { background:#1e1e1e; border-radius:12px; padding:16px; margin:12px 0; }
-.play-card { background:#252525; border-radius:8px; padding:12px; margin:10px 0; }
-table { width:100%; border-collapse:collapse; font-size:14px; }
-th,td { padding:8px 5px; text-align:left; border-bottom:1px solid #333; }
+body { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.5; }
+h1,h2,h3 { color:#90caf9; margin:12px 0 8px; }
+.card { background:#1e1e1e; border-radius:12px; padding:16px; margin:14px 0; }
+.play-card { background:#252525; border-radius:10px; padding:14px; margin:12px 0; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th,td { padding:10px 6px; text-align:left; border-bottom:1px solid #333; }
 .positive { color:#81c784; }
-.stats { display:flex; gap:16px; flex-wrap:wrap; }
-.stat { background:#252525; padding:10px 14px; border-radius:8px; min-width:80px; text-align:center; }
-.stat strong { display:block; font-size:20px; color:#90caf9; }
+.stats { display:flex; gap:12px; flex-wrap:wrap; }
+.stat { background:#252525; padding:12px 16px; border-radius:10px; min-width:90px; text-align:center; }
+.stat strong { display:block; font-size:22px; color:#90caf9; }
+button { background:#90caf9; color:#121212; border:none; border-radius:8px; padding:12px 18px; font-size:16px; font-weight:600; cursor:pointer; }
+button:active { opacity:0.8; }
+ul { padding-left:20px; }
+li { margin:6px 0; }
 </style>
 </head>
 <body>
 <h1>NCAAB Edges</h1>
-<p>Snapshot: 2026-12-23 at 10:36 AM EST<br>
+<p>Snapshot: 2026-12-23 at 10:42 AM EST<br>
 Updated once daily at 10 AM EST — does not refresh on open.</p>
+
+<div class="card">
+<h2>Today’s Top Plays</h2>
+<ul>
+<li><strong style="color:#81c784">Seton Hall +8.5</strong> (Strongest, 1.5u)</li><li><strong style="color:#64b5f6">Butler +8.5</strong> (Solid, 1.0u)</li><li><strong style="color:#64b5f6">Seton Hall vs St. John's Under 145.5</strong> (Solid, 1.0u)</li><li><strong style="color:#90caf9">Ohio -6.5</strong> (Playable, 1.0u)</li><li><strong style="color:#b0bec5">Xavier +6</strong> (Lean, 0.5u)</li>
+</ul>
+<button onclick="copyPlays()">Copy Plays</button>
+</div>
 
 <div class="card">
 <h2>Results Tracker (Singles)</h2>
@@ -35,17 +47,17 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>Suggested Units by Confidence</h2>
-<p>Strongest: 1.5 units &nbsp;|&nbsp; Solid: 1.0 unit &nbsp;|&nbsp; Playable: 1.0 unit &nbsp;|&nbsp; Lean: 0.5 unit</p>
+<p><span style="color:#81c784">Strongest</span>: 1.5u &nbsp;|&nbsp; <span style="color:#64b5f6">Solid</span>: 1.0u &nbsp;|&nbsp; <span style="color:#90caf9">Playable</span>: 1.0u &nbsp;|&nbsp; <span style="color:#b0bec5">Lean</span>: 0.5u</p>
 </div>
 
 <div class="card">
 <h2>Top 5 Mismatches</h2>
-<div class="play-card"><h3>#1 — Seton Hall +8.5</h3><p><strong>Edge:</strong> Strongest &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 1.5</p><p>Home court + clear AdjEM gap vs market</p></div><div class="play-card"><h3>#2 — Butler +8.5</h3><p><strong>Edge:</strong> Solid &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 1.0</p><p>Marquette away + tempo mismatch</p></div><div class="play-card"><h3>#3 — Ohio -6.5</h3><p><strong>Edge:</strong> Playable &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 1.0</p><p>Efficiency favors Ohio beyond the line</p></div><div class="play-card"><h3>#4 — Xavier +6</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 0.5</p><p>Defensive efficiency edge</p></div><div class="play-card"><h3>#5 — Villanova +7.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -105 &nbsp;|&nbsp; <strong>Units:</strong> 0.5</p><p>Home + four factors support</p></div>
+<div class="play-card"><h3>#1 — Seton Hall +8.5</h3><p><strong style="color:#81c784">Strongest</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 1.5 units</p><p>Home court + clear AdjEM gap vs market</p></div><div class="play-card"><h3>#2 — Butler +8.5</h3><p><strong style="color:#64b5f6">Solid</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 1.0 units</p><p>Marquette away + tempo mismatch</p></div><div class="play-card"><h3>#3 — Ohio -6.5</h3><p><strong style="color:#90caf9">Playable</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 1.0 units</p><p>Efficiency favors Ohio beyond the line</p></div><div class="play-card"><h3>#4 — Xavier +6</h3><p><strong style="color:#b0bec5">Lean</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 0.5 units</p><p>Defensive efficiency edge</p></div><div class="play-card"><h3>#5 — Villanova +7.5</h3><p><strong style="color:#b0bec5">Lean</strong> &nbsp;|&nbsp; -105 &nbsp;|&nbsp; 0.5 units</p><p>Home + four factors support</p></div>
 </div>
 
 <div class="card">
 <h2>Top 5 Over/Under</h2>
-<div class="play-card"><h3>#1 — Seton Hall vs St. John's Under 145.5</h3><p><strong>Edge:</strong> Solid &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 1.0</p><p>Slower combined tempo + defensive efficiency</p></div><div class="play-card"><h3>#2 — Butler vs Marquette Under 142</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 0.5</p><p>Four factors favor lower scoring</p></div><div class="play-card"><h3>#3 — Ohio vs Miami (OH) Over 151.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 0.5</p><p>Higher tempo matchup</p></div><div class="play-card"><h3>#4 — Xavier vs Villanova Under 148</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110 &nbsp;|&nbsp; <strong>Units:</strong> 0.5</p><p>Pace and efficiency align under</p></div><div class="play-card"><h3>#5 — Creighton vs Providence Under 146.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -115 &nbsp;|&nbsp; <strong>Units:</strong> 0.5</p><p>Defensive profiles support under</p></div>
+<div class="play-card"><h3>#1 — Seton Hall vs St. John's Under 145.5</h3><p><strong style="color:#64b5f6">Solid</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 1.0 units</p><p>Slower combined tempo + defensive efficiency</p></div><div class="play-card"><h3>#2 — Butler vs Marquette Under 142</h3><p><strong style="color:#b0bec5">Lean</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 0.5 units</p><p>Four factors favor lower scoring</p></div><div class="play-card"><h3>#3 — Ohio vs Miami (OH) Over 151.5</h3><p><strong style="color:#b0bec5">Lean</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 0.5 units</p><p>Higher tempo matchup</p></div><div class="play-card"><h3>#4 — Xavier vs Villanova Under 148</h3><p><strong style="color:#b0bec5">Lean</strong> &nbsp;|&nbsp; -110 &nbsp;|&nbsp; 0.5 units</p><p>Pace and efficiency align under</p></div><div class="play-card"><h3>#5 — Creighton vs Providence Under 146.5</h3><p><strong style="color:#b0bec5">Lean</strong> &nbsp;|&nbsp; -115 &nbsp;|&nbsp; 0.5 units</p><p>Defensive profiles support under</p></div>
 </div>
 
 <div class="card">
@@ -58,7 +70,7 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <h2>Full Ranked Board (by confidence)</h2>
 <table>
 <tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Units</th><th>Note</th></tr>
-<tr><td>1</td><td>Seton Hall +8.5</td><td>Strongest</td><td>-110</td><td>1.5</td><td>Home court + clear AdjEM gap vs market</td></tr><tr><td>2</td><td>Butler +8.5</td><td>Solid</td><td>-110</td><td>1.0</td><td>Marquette away + tempo mismatch</td></tr><tr><td>3</td><td>Seton Hall vs St. John's Under 145.5</td><td>Solid</td><td>-110</td><td>1.0</td><td>Slower combined tempo + defensive efficiency</td></tr><tr><td>4</td><td>Ohio -6.5</td><td>Playable</td><td>-110</td><td>1.0</td><td>Efficiency favors Ohio beyond the line</td></tr><tr><td>5</td><td>Xavier +6</td><td>Lean</td><td>-110</td><td>0.5</td><td>Defensive efficiency edge</td></tr><tr><td>6</td><td>Villanova +7.5</td><td>Lean</td><td>-105</td><td>0.5</td><td>Home + four factors support</td></tr><tr><td>7</td><td>Butler vs Marquette Under 142</td><td>Lean</td><td>-110</td><td>0.5</td><td>Four factors favor lower scoring</td></tr><tr><td>8</td><td>Ohio vs Miami (OH) Over 151.5</td><td>Lean</td><td>-110</td><td>0.5</td><td>Higher tempo matchup</td></tr><tr><td>9</td><td>Xavier vs Villanova Under 148</td><td>Lean</td><td>-110</td><td>0.5</td><td>Pace and efficiency align under</td></tr><tr><td>10</td><td>Creighton vs Providence Under 146.5</td><td>Lean</td><td>-115</td><td>0.5</td><td>Defensive profiles support under</td></tr>
+<tr><td>1</td><td>Seton Hall +8.5</td><td style="color:#81c784;font-weight:600">Strongest</td><td>-110</td><td>1.5</td><td>Home court + clear AdjEM gap vs market</td></tr><tr><td>2</td><td>Butler +8.5</td><td style="color:#64b5f6;font-weight:600">Solid</td><td>-110</td><td>1.0</td><td>Marquette away + tempo mismatch</td></tr><tr><td>3</td><td>Seton Hall vs St. John's Under 145.5</td><td style="color:#64b5f6;font-weight:600">Solid</td><td>-110</td><td>1.0</td><td>Slower combined tempo + defensive efficiency</td></tr><tr><td>4</td><td>Ohio -6.5</td><td style="color:#90caf9;font-weight:600">Playable</td><td>-110</td><td>1.0</td><td>Efficiency favors Ohio beyond the line</td></tr><tr><td>5</td><td>Xavier +6</td><td style="color:#b0bec5;font-weight:600">Lean</td><td>-110</td><td>0.5</td><td>Defensive efficiency edge</td></tr><tr><td>6</td><td>Villanova +7.5</td><td style="color:#b0bec5;font-weight:600">Lean</td><td>-105</td><td>0.5</td><td>Home + four factors support</td></tr><tr><td>7</td><td>Butler vs Marquette Under 142</td><td style="color:#b0bec5;font-weight:600">Lean</td><td>-110</td><td>0.5</td><td>Four factors favor lower scoring</td></tr><tr><td>8</td><td>Ohio vs Miami (OH) Over 151.5</td><td style="color:#b0bec5;font-weight:600">Lean</td><td>-110</td><td>0.5</td><td>Higher tempo matchup</td></tr><tr><td>9</td><td>Xavier vs Villanova Under 148</td><td style="color:#b0bec5;font-weight:600">Lean</td><td>-110</td><td>0.5</td><td>Pace and efficiency align under</td></tr><tr><td>10</td><td>Creighton vs Providence Under 146.5</td><td style="color:#b0bec5;font-weight:600">Lean</td><td>-115</td><td>0.5</td><td>Defensive profiles support under</td></tr>
 </table>
 </div>
 
@@ -68,5 +80,16 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <p>Wins and losses can be updated in results.json as you grade daily singles.</p>
 <p>Next automatic update: tomorrow at 10 AM EST.</p>
 </div>
+
+<script>
+function copyPlays() {
+  const text = `1. Seton Hall +8.5 (Strongest, 1.5 units)\n2. Butler +8.5 (Solid, 1.0 units)\n3. Seton Hall vs St. John's Under 145.5 (Solid, 1.0 units)\n4. Ohio -6.5 (Playable, 1.0 units)\n5. Xavier +6 (Lean, 0.5 units)\n6. Villanova +7.5 (Lean, 0.5 units)\n7. Butler vs Marquette Under 142 (Lean, 0.5 units)\n8. Ohio vs Miami (OH) Over 151.5 (Lean, 0.5 units)\n9. Xavier vs Villanova Under 148 (Lean, 0.5 units)\n10. Creighton vs Providence Under 146.5 (Lean, 0.5 units)`;
+  navigator.clipboard.writeText(text).then(() => {
+    alert("Plays copied to clipboard");
+  }).catch(() => {
+    alert("Copy failed — select and copy manually");
+  });
+}
+</script>
 </body>
 </html>
