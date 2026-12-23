@@ -13,12 +13,26 @@ table { width:100%; border-collapse:collapse; font-size:14px; }
 th,td { padding:8px 5px; text-align:left; border-bottom:1px solid #333; }
 .positive { color:#81c784; }
 .bankroll { font-size:18px; font-weight:600; }
+.stats { display:flex; gap:16px; flex-wrap:wrap; }
+.stat { background:#252525; padding:10px 14px; border-radius:8px; min-width:80px; text-align:center; }
+.stat strong { display:block; font-size:20px; color:#90caf9; }
 </style>
 </head>
 <body>
 <h1>NCAAB Edges</h1>
-<p>Snapshot: 2026-12-23 at 10:07 AM EST<br>
+<p>Snapshot: 2026-12-23 at 10:17 AM EST<br>
 Updated once daily at 10 AM EST — does not refresh on open.</p>
+
+<div class="card">
+<h2>Results Tracker (Singles)</h2>
+<div class="stats">
+  <div class="stat"><strong>1</strong>Days Run</div>
+  <div class="stat"><strong>0</strong>Wins</div>
+  <div class="stat"><strong>0</strong>Losses</div>
+  <div class="stat"><strong>0.0%</strong>Accuracy</div>
+</div>
+<p style="margin-top:10px;font-size:14px;">Accuracy is based on singles only. Parlays are treated as subsets of the singles.</p>
+</div>
 
 <div class="card">
 <h2>Bankroll</h2>
@@ -29,12 +43,12 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>Top 5 Mismatches</h2>
-<div class="play-card"><h3>#1 — Seton Hall +8.5</h3><p><strong>Edge:</strong> Strongest &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Home court + clear AdjEM gap vs market</p></div><div class="play-card"><h3>#2 — Butler +8.5</h3><p><strong>Edge:</strong> Solid &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Marquette away + tempo mismatch</p></div><div class="play-card"><h3>#3 — Ohio -6.5</h3><p><strong>Edge:</strong> Playable &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Efficiency favors Ohio beyond the line</p></div><div class="play-card"><h3>#4 — Team A +7.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Defensive efficiency edge</p></div><div class="play-card"><h3>#5 — Team B +9</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -105</p><p>Home + four factors support</p></div>
+<div class="play-card"><h3>#1 — Seton Hall +8.5</h3><p><strong>Edge:</strong> Strongest &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Home court + clear AdjEM gap vs market</p></div><div class="play-card"><h3>#2 — Butler +8.5</h3><p><strong>Edge:</strong> Solid &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Marquette away + tempo mismatch</p></div><div class="play-card"><h3>#3 — Ohio -6.5</h3><p><strong>Edge:</strong> Playable &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Efficiency favors Ohio beyond the line</p></div><div class="play-card"><h3>#4 — Xavier +6</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Defensive efficiency edge</p></div><div class="play-card"><h3>#5 — Villanova +7.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -105</p><p>Home + four factors support</p></div>
 </div>
 
 <div class="card">
 <h2>Top 5 Over/Under</h2>
-<div class="play-card"><h3>#1 — Under 145.5</h3><p><strong>Edge:</strong> Solid &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Slower combined tempo + defensive efficiency</p></div><div class="play-card"><h3>#2 — Under 142</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Four factors favor lower scoring</p></div><div class="play-card"><h3>#3 — Over 151.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>High tempo matchup</p></div><div class="play-card"><h3>#4 — Team Total Under</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -115</p><p>Opponent defensive strength</p></div><div class="play-card"><h3>#5 — Under 148</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Pace and efficiency align under</p></div>
+<div class="play-card"><h3>#1 — Under 145.5</h3><p><strong>Edge:</strong> Solid &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Slower combined tempo + defensive efficiency</p></div><div class="play-card"><h3>#2 — Under 142</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Four factors favor lower scoring</p></div><div class="play-card"><h3>#3 — Over 151.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Higher tempo matchup</p></div><div class="play-card"><h3>#4 — Under 148</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -110</p><p>Pace and efficiency align under</p></div><div class="play-card"><h3>#5 — Under 146.5</h3><p><strong>Edge:</strong> Lean &nbsp;|&nbsp; <strong>Odds:</strong> -115</p><p>Defensive profiles support under</p></div>
 </div>
 
 <div class="card">
@@ -47,13 +61,14 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <h2>Full Ranked Board</h2>
 <table>
 <tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Note</th></tr>
-<tr><td>1</td><td>Seton Hall +8.5</td><td>Strongest</td><td>-110</td><td>Home court + clear AdjEM gap vs market</td></tr><tr><td>2</td><td>Butler +8.5</td><td>Solid</td><td>-110</td><td>Marquette away + tempo mismatch</td></tr><tr><td>3</td><td>Ohio -6.5</td><td>Playable</td><td>-110</td><td>Efficiency favors Ohio beyond the line</td></tr><tr><td>4</td><td>Team A +7.5</td><td>Lean</td><td>-110</td><td>Defensive efficiency edge</td></tr><tr><td>5</td><td>Team B +9</td><td>Lean</td><td>-105</td><td>Home + four factors support</td></tr><tr><td>1</td><td>Under 145.5</td><td>Solid</td><td>-110</td><td>Slower combined tempo + defensive efficiency</td></tr><tr><td>2</td><td>Under 142</td><td>Lean</td><td>-110</td><td>Four factors favor lower scoring</td></tr><tr><td>3</td><td>Over 151.5</td><td>Lean</td><td>-110</td><td>High tempo matchup</td></tr><tr><td>4</td><td>Team Total Under</td><td>Lean</td><td>-115</td><td>Opponent defensive strength</td></tr><tr><td>5</td><td>Under 148</td><td>Lean</td><td>-110</td><td>Pace and efficiency align under</td></tr>
+<tr><td>1</td><td>Seton Hall +8.5</td><td>Strongest</td><td>-110</td><td>Home court + clear AdjEM gap vs market</td></tr><tr><td>2</td><td>Butler +8.5</td><td>Solid</td><td>-110</td><td>Marquette away + tempo mismatch</td></tr><tr><td>3</td><td>Ohio -6.5</td><td>Playable</td><td>-110</td><td>Efficiency favors Ohio beyond the line</td></tr><tr><td>4</td><td>Xavier +6</td><td>Lean</td><td>-110</td><td>Defensive efficiency edge</td></tr><tr><td>5</td><td>Villanova +7.5</td><td>Lean</td><td>-105</td><td>Home + four factors support</td></tr><tr><td>1</td><td>Under 145.5</td><td>Solid</td><td>-110</td><td>Slower combined tempo + defensive efficiency</td></tr><tr><td>2</td><td>Under 142</td><td>Lean</td><td>-110</td><td>Four factors favor lower scoring</td></tr><tr><td>3</td><td>Over 151.5</td><td>Lean</td><td>-110</td><td>Higher tempo matchup</td></tr><tr><td>4</td><td>Under 148</td><td>Lean</td><td>-110</td><td>Pace and efficiency align under</td></tr><tr><td>5</td><td>Under 146.5</td><td>Lean</td><td>-115</td><td>Defensive profiles support under</td></tr>
 </table>
 </div>
 
 <div class="card">
-<h2>Bankroll Trend</h2>
-<p class="positive">Trend tracking starts from the $100 baseline. Daily results can be logged here over time.</p>
+<h2>Notes</h2>
+<p class="positive">This is a frozen daily snapshot for consistent result tracking.</p>
+<p>Wins and losses can be updated in results.json as you grade daily singles.</p>
 <p>Next automatic update: tomorrow at 10 AM EST.</p>
 </div>
 </body>
