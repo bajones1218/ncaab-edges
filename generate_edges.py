@@ -4,8 +4,8 @@ Daily NCAAB Edges generator.
 Runs at 10 AM EST via GitHub Action.
 Writes a frozen, mobile-friendly index.html.
 Suggested units by confidence. No bankroll.
-Tracks cumulative results. Days run only increments once per calendar day.
-Full ranked board sorted by confidence level.
+Tracks cumulative results including units +/-.
+Days run starts counting from tomorrow.
 """
 import requests
 import pytz
@@ -40,7 +40,7 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json", "r") as f:
             return json.load(f)
-    return {"days_run": 0, "wins": 0, "losses": 0, "last_date": ""}
+    return {"days_run": 0, "wins": 0, "losses": 0, "units": 0.0, "last_date": ""}
 
 def save_results(results):
     with open("results.json", "w") as f:
@@ -54,14 +54,20 @@ def main():
     ratings = get_torvik_ratings(2027)
 
     results = load_results()
-    if results.get("last_date") != date_str:
+    # Only increment on a new day, and only after the first real tracking day
+    if results.get("last_date") != date_str and results.get("last_date") != "":
         results["days_run"] = results.get("days_run", 0) + 1
+        results["last_date"] = date_str
+        save_results(results)
+    elif results.get("last_date") == "":
+        # First run — set last_date but do not count today
         results["last_date"] = date_str
         save_results(results)
 
     days = results["days_run"]
     wins = results["wins"]
     losses = results["losses"]
+    units = results.get("units", 0.0)
     total_bets = wins + losses
     accuracy = (wins / total_bets * 100) if total_bets > 0 else 0
 
@@ -123,7 +129,6 @@ def main():
             )
         return rows
 
-    # Top plays summary (strongest first)
     top_summary = ""
     for p in all_plays[:5]:
         color = edge_color.get(p["edge"], "#e0e0e0")
@@ -133,8 +138,9 @@ def main():
     ou_cards = build_cards([{**p, "rank": i} for i, p in enumerate(overs_unders, 1)])
     all_rows = build_rows(all_plays)
 
-    # Plain text for copy button
     copy_text = "\\n".join([f"{p['rank']}. {p['play']} ({p['edge']}, {p['units']} units)" for p in all_plays])
+
+    units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -179,8 +185,9 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
   <div class="stat"><strong>{wins}</strong>Wins</div>
   <div class="stat"><strong>{losses}</strong>Losses</div>
   <div class="stat"><strong>{accuracy:.1f}%</strong>Accuracy</div>
+  <div class="stat"><strong>{units_display}</strong>Units</div>
 </div>
-<p style="margin-top:10px;font-size:14px;">Accuracy is based on singles only. Parlays are treated as subsets of the singles.</p>
+<p style="margin-top:10px;font-size:14px;">Accuracy and units are based on singles only. Parlays are treated as subsets of the singles. Day 1 begins tomorrow.</p>
 </div>
 
 <div class="card">
@@ -215,8 +222,8 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <div class="card">
 <h2>Notes</h2>
 <p class="positive">This is a frozen daily snapshot for consistent result tracking.</p>
-<p>Wins and losses can be updated in results.json as you grade daily singles.</p>
-<p>Next automatic update: tomorrow at 10 AM EST.</p>
+<p>Update wins, losses, and units in results.json after grading daily singles.</p>
+<p>Next automatic update: tomorrow at 10 AM EST (Day 1).</p>
 </div>
 
 <script>
