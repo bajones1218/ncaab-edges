@@ -301,22 +301,20 @@ def main():
     for key, entries in game_plays.items():
         if not entries:
             continue
-        by_line = {}
-        for e in entries:
-            by_line.setdefault(e["line"], []).append(e)
-        for line, line_entries in by_line.items():
-            best = best_odds(line_entries)
-            same_odds = [e for e in line_entries if e["odds"] == best["odds"]]
-            books = sorted(set(e["book"] for e in same_odds))
-            final_plays.append({
-                "play": best["play"],
-                "edge": best["label"],
-                "odds": best["odds"],
-                "book": ", ".join(books),
-                "units": best["units"],
-                "proj": best["proj"],
-                "edge_size": best["edge"]
-            })
+        # Pick the single best line for this game/side by edge size, then by odds
+        best = max(entries, key=lambda e: (e["edge"], e["odds"]))
+        # If other books have the exact same line and odds, combine them
+        same = [e for e in entries if e["line"] == best["line"] and e["odds"] == best["odds"]]
+        books = sorted(set(e["book"] for e in same))
+        final_plays.append({
+            "play": best["play"],
+            "edge": best["label"],
+            "odds": best["odds"],
+            "book": ", ".join(books),
+            "units": best["units"],
+            "proj": best["proj"],
+            "edge_size": best["edge"]
+        })
 
     final_plays.sort(key=lambda x: x["edge_size"], reverse=True)
 
@@ -332,7 +330,7 @@ def main():
         for p in plays:
             dollars = p["units"] * BANKROLL
             items.append(
-                f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u â ${dollars:.0f})<br>'
+                f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u ~ ${dollars:.0f})<br>'
                 f'Odds: {p["odds"]} ({p["book"]}) â Proj: {p.get("proj", "TBD")}</li>'
             )
         return "".join(items)
