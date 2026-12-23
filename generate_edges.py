@@ -133,10 +133,8 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json") as f:
             data = json.load(f)
-            for key in ["safest_wins", "safest_losses", "safest_units",
-                        "value_wins", "value_losses", "value_units",
-                        "u15_wins", "u15_losses", "u15_units",
-                        "ou_wins", "ou_losses", "ou_units",
+            for key in [                "value_wins", "value_losses", "value_units",
+                                        "ou_wins", "ou_losses", "ou_units",
                         "parlay2_wins", "parlay2_losses", "parlay2_units",
                         "parlay3_wins", "parlay3_losses", "parlay3_units",
                         "parlay4_wins", "parlay4_losses", "parlay4_units"]:
@@ -144,13 +142,10 @@ def load_results():
             return data
     return {k: 0 if "units" not in k else 0.0 for k in [
         "days_run", "wins", "losses", "units",
-        "safest_wins", "safest_losses", "safest_units",
         "value_wins", "value_losses", "value_units",
-        "u15_wins", "u15_losses", "u15_units",
         "ou_wins", "ou_losses", "ou_units",
         "parlay2_wins", "parlay2_losses", "parlay2_units",
         "parlay3_wins", "parlay3_losses", "parlay3_units",
-        "parlay4_wins", "parlay4_losses", "parlay4_units",
         "model_wins", "model_losses", "model_games"
     ]} | {"last_date": "", "history": [], "daily_pnl": [], "start_bankroll": 100}
 
@@ -467,27 +462,14 @@ Updated once daily at 7 AM EST. Example dollars on ${BANKROLL} bankroll.</p>
 
 {pnl_html}
 
-{tracker_html("Safest Plays Tracker", results.get("safest_wins",0), results.get("safest_losses",0), results.get("safest_units",0))}
 {tracker_html("Value Plays Tracker", results.get("value_wins",0), results.get("value_losses",0), results.get("value_units",0))}
-{tracker_html("Under 15 Tracker", results.get("u15_wins",0), results.get("u15_losses",0), results.get("u15_units",0))}
 {tracker_html("Over/Under Tracker", results.get("ou_wins",0), results.get("ou_losses",0), results.get("ou_units",0))}
 {tracker_html("2-Leg Parlay Tracker", results.get("parlay2_wins",0), results.get("parlay2_losses",0), results.get("parlay2_units",0))}
 {tracker_html("3-Leg Parlay Tracker", results.get("parlay3_wins",0), results.get("parlay3_losses",0), results.get("parlay3_units",0))}
-{tracker_html("4-Leg Parlay Tracker", results.get("parlay4_wins",0), results.get("parlay4_losses",0), results.get("parlay4_units",0))}
-
-<div class="card">
-<h2>Top 5 Safest Plays</h2>
-<ul>{make_list(safest)}</ul>
-</div>
 
 <div class="card">
 <h2>Top 5 Value Plays (Price Mismatches)</h2>
 <ul>{make_list(value)}</ul>
-</div>
-
-<div class="card">
-<h2>Top 5 Under 15 Mismatches</h2>
-<ul>{make_list(u15)}</ul>
 </div>
 
 <div class="card">
@@ -503,11 +485,6 @@ Updated once daily at 7 AM EST. Example dollars on ${BANKROLL} bankroll.</p>
 <div class="card">
 <h2>3-Leg Parlay ({preferred})</h2>
 <p><strong>{parlay_text(3)[0]}</strong><br>Odds: {parlay_text(3)[1]}</p>
-</div>
-
-<div class="card">
-<h2>4-Leg Parlay ({preferred})</h2>
-<p><strong>{parlay_text(4)[0]}</strong><br>Odds: {parlay_text(4)[1]}</p>
 </div>
 
 <div class="card">
