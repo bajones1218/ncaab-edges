@@ -4,47 +4,67 @@ NCAAB Edges page
 - DraftKings + FanDuel (combines books when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik metrics with aggressive first-word matching
+- SportsDataverse ratings for projected scores (team names, not IDs)
 - Full slate model accuracy tracker
 """
 import requests
 import pytz
 from datetime import datetime
-from io import StringIO
-import csv
+from io import BytesIO
 import json
 import os
 import re
+import pandas as pd
 
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
 
-def get_torvik_ratings():
+def normalize_name(name):
+    if not name:
+        return ""
+    name = name.lower().strip()
+    name = re.sub(r"[^a-z0-9\s]", "", name)
+    name = name.replace("state", "st").replace("st.", "st")
+    name = name.replace("university", "").replace("college", "")
+    # Strip common mascots
+    mascots = ["seahawks", "colonials", "huskies", "lobos", "highlanders", "bobcats",
+               "hoyas", "broncos", "golden eagles", "bulldogs", "wildcats", "eagles",
+               "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks"]
+    for m in mascots:
+        if name.endswith(" " + m):
+            name = name[:-(len(m)+1)].strip()
+            break
+    return " ".join(name.split())
+
+def get_sportsdataverse_ratings():
     try:
-        r = requests.get("https://barttorvik.com/2026_team_results.csv", timeout=30)
+        # Ratings
+        r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/mbb_ratings/mbb_ratings_2026.parquet", timeout=30)
         r.raise_for_status()
-        reader = csv.DictReader(StringIO(r.text))
+        ratings_df = pd.read_parquet(BytesIO(r.content))
+
+        # Team names
+        r2 = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/mbb_groups/mbb_team_group_seasons.parquet", timeout=30)
+        r2.raise_for_status()
+        names_df = pd.read_parquet(BytesIO(r2.content))
+        names_df = names_df[names_df["season"] == 2026][["team_id", "team_name"]].drop_duplicates()
+
+        merged = ratings_df.merge(names_df, on="team_id", how="left")
         ratings = {}
-        for row in reader:
-            team = row.get("team", "").strip()
-            if not team:
+        for _, row in merged.iterrows():
+            team = str(row.get("team_name", "")).strip()
+            if not team or team == "nan":
                 continue
-            try:
-                adj_o = float(row.get("adjoe", 105) or 105)
-                adj_d = float(row.get("adjde", 105) or 105)
-                tempo = float(row.get("adjt", 68) or 68)
-                entry = {"adj_em": round(adj_o - adj_d, 1), "tempo": tempo}
-                ratings[team.lower()] = entry
-                # Also store first word
-                first = team.lower().split()[0]
-                if first not in ratings:
-                    ratings[first] = entry
-            except Exception:
-                continue
-        print(f"Loaded {len(ratings)} Torvik entries")
+            entry = {
+                "adj_em": round(float(row.get("adj_em", 0)), 1),
+                "tempo": float(row.get("adj_tempo", 68))
+            }
+            ratings[team] = entry
+            ratings[normalize_name(team)] = entry
+        print(f"Loaded {len(ratings)} SportsDataverse teams")
         return ratings
     except Exception as e:
-        print(f"Torvik error: {e}")
+        print(f"SportsDataverse error: {e}")
         return {}
 
 def get_odds():
@@ -92,30 +112,23 @@ def save_results(results):
 def find_team(name, ratings):
     if not name or not ratings:
         return None
-    name_lower = name.lower()
-    # Exact
-    if name_lower in ratings:
-        return ratings[name_lower]
-    # First word
-    first = name_lower.split()[0]
-    if first in ratings:
+    if name in ratings:
+        return ratings[name]
+    norm = normalize_name(name)
+    if norm in ratings:
+        return ratings[norm]
+    first = norm.split()[0] if norm.split() else ""
+    if first and first in ratings:
         return ratings[first]
-    # First two words
-    words = name_lower.split()
-    if len(words) >= 2:
-        two = words[0] + " " + words[1]
-        if two in ratings:
-            return ratings[two]
-    # Contains
     for key, val in ratings.items():
-        if first in key or key in name_lower:
+        knorm = normalize_name(key)
+        if norm and knorm and (norm in knorm or knorm in norm):
             return val
     return None
 
 def project_score(home, away, ratings):
     h = find_team(home, ratings)
     a = find_team(away, ratings)
-    
     if h and a:
         em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
         tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
@@ -124,7 +137,6 @@ def project_score(home, away, ratings):
         home_score = (total + margin) / 2
         away_score = (total - margin) / 2
         return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
-    
     if not h:
         print(f"Unmatched home: {home}")
     if not a:
@@ -136,7 +148,7 @@ def main():
     date_str = now.strftime("%Y-%m-%d")
     time_str = now.strftime("%I:%M %p EST")
 
-    ratings = get_torvik_ratings()
+    ratings = get_sportsdataverse_ratings()
     odds = get_odds()
     results = load_results()
 
@@ -277,7 +289,7 @@ If the page looks old, hard-refresh or open in a private tab.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>Projected scores use Torvik efficiency and tempo. When DraftKings and FanDuel offer the same number, both are shown. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
+<p>Projected scores use SportsDataverse efficiency and tempo. When DraftKings and FanDuel offer the same number, both are shown. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
