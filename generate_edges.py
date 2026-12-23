@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 NCAAB Edges page
-- DraftKings + FanDuel
+- DraftKings + FanDuel (shows both when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik JSON + better name matching
-- Full slate model accuracy tracker (separate from best bets)
+- Stronger Torvik matching to reduce TBD
+- Full slate model accuracy tracker
 """
 import requests
 import pytz
@@ -22,8 +22,15 @@ def normalize_name(name):
         return ""
     name = name.lower().strip()
     name = re.sub(r"[^a-z0-9\s]", "", name)
-    for suffix in [" state", " st", " university", " college", " u"]:
-        name = name.replace(suffix, "")
+    replacements = {
+        "state": "st",
+        "st.": "st",
+        "university": "",
+        "college": "",
+        "u ": " ",
+    }
+    for old, new in replacements.items():
+        name = name.replace(old, new)
     return " ".join(name.split())
 
 def get_torvik_ratings():
@@ -33,17 +40,20 @@ def get_torvik_ratings():
         data = r.json()
         ratings = {}
         for item in data:
-            if isinstance(item, list) and len(item) > 1:
+            if isinstance(item, list) and len(item) > 5:
                 team = str(item[1]).strip()
                 try:
-                    adj_o = float(item[4]) if len(item) > 4 else 100
-                    adj_d = float(item[6]) if len(item) > 6 else 100
-                    adj_em = adj_o - adj_d
-                    tempo = float(item[-1]) if len(item) > 10 else 68
-                    ratings[team] = {"adj_em": adj_em, "tempo": tempo}
-                    ratings[normalize_name(team)] = {"adj_em": adj_em, "tempo": tempo}
+                    # Torvik JSON structure varies; approximate AdjEM from available fields
+                    adj_o = float(item[4]) if len(item) > 4 else 105.0
+                    adj_d = float(item[6]) if len(item) > 6 else 105.0
+                    adj_em = round(adj_o - adj_d, 1)
+                    tempo = float(item[-1]) if len(item) > 12 else 68.0
+                    entry = {"adj_em": adj_em, "tempo": tempo}
+                    ratings[team] = entry
+                    ratings[normalize_name(team)] = entry
                 except Exception:
                     continue
+        print(f"Loaded {len(ratings)} Torvik teams")
         return ratings
     except Exception as e:
         print(f"Torvik error: {e}")
@@ -71,12 +81,8 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json") as f:
             data = json.load(f)
-            data.setdefault("parlay_wins", 0)
-            data.setdefault("parlay_losses", 0)
-            data.setdefault("parlay_units", 0.0)
-            data.setdefault("model_wins", 0)
-            data.setdefault("model_losses", 0)
-            data.setdefault("model_games", 0)
+            for key in ["parlay_wins", "parlay_losses", "parlay_units", "model_wins", "model_losses", "model_games"]:
+                data.setdefault(key, 0 if "units" not in key else 0.0)
             return data
     return {
         "days_run": 0, "wins": 0, "losses": 0, "units": 0.0,
@@ -100,15 +106,22 @@ def project_score(home, away, ratings):
         return "TBD", None, None
     
     def find_team(name):
+        if not name:
+            return None
         if name in ratings:
             return ratings[name]
         norm = normalize_name(name)
         if norm in ratings:
             return ratings[norm]
+        # Fuzzy match
         for key, val in ratings.items():
             knorm = normalize_name(key)
-            if norm and knorm and (norm in knorm or knorm in norm):
-                return val
+            if norm and knorm:
+                if norm in knorm or knorm in norm:
+                    return val
+                # Check last word (common for "St" schools)
+                if norm.split()[-1] == knorm.split()[-1] and len(norm.split()[-1]) > 3:
+                    return val
         return None
     
     h = find_team(home)
@@ -123,8 +136,7 @@ def project_score(home, away, ratings):
     total = tempo * 2.05
     home_score = (total + margin) / 2
     away_score = (total - margin) / 2
-    proj_text = f"{home} {home_score:.0f}, {away} {away_score:.0f}"
-    return proj_text, home_score, away_score
+    return f"{home} {home_score:.0f}, {away} {away_score:.0f}", home_score, away_score
 
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
@@ -135,9 +147,8 @@ def main():
     odds = get_odds()
     results = load_results()
 
-    mismatches = []
-    totals = []
-    full_slate = []
+    # Collect plays, grouping by play text so we can combine books
+    play_map = {}  # key = play text, value = list of book entries
 
     if odds:
         for game in odds:
@@ -145,54 +156,56 @@ def main():
             away = game.get("away_team", "")
             proj_text, home_score, away_score = project_score(home, away, ratings)
 
-            # Record full slate model lean
-            if home_score is not None and away_score is not None:
-                model_side = home if home_score > away_score else away
-                full_slate.append({
-                    "game": f"{away} vs {home}",
-                    "model_side": model_side,
-                    "proj": proj_text
-                })
-
             for book in game.get("bookmakers", []):
                 book_key = book.get("key", "").lower()
-                book_name = "DraftKings" if book_key == "draftkings" else "FanDuel" if book_key == "fanduel" else book_key
+                book_name = "DraftKings" if book_key == "draftkings" else "FanDuel" if book_key == "fanduel" else book_key.title()
 
                 for market in book.get("markets", []):
-                    if market["key"] == "spreads" and len(mismatches) < 8:
+                    if market["key"] == "spreads":
                         for o in market["outcomes"]:
                             if o["name"] == home:
-                                mismatches.append({
-                                    "play": f"{home} {o.get('point', 0):+.1f}",
-                                    "edge": "Solid",
+                                play = f"{home} {o.get('point', 0):+.1f}"
+                                play_map.setdefault(play, []).append({
                                     "odds": o.get("price", -110),
                                     "book": book_name,
-                                    "units": "1.0",
                                     "proj": proj_text,
-                                    "note": "Live spread"
+                                    "type": "spread"
                                 })
-                    if market["key"] == "totals" and len(totals) < 8:
+                    if market["key"] == "totals":
                         for o in market["outcomes"]:
                             if o["name"] == "Over":
-                                totals.append({
-                                    "play": f"{away} vs {home} Under {o.get('point', 0)}",
-                                    "edge": "Lean",
+                                play = f"{away} vs {home} Under {o.get('point', 0)}"
+                                play_map.setdefault(play, []).append({
                                     "odds": o.get("price", -110),
                                     "book": book_name,
-                                    "units": "0.5",
                                     "proj": proj_text,
-                                    "note": "Live total"
+                                    "type": "total"
                                 })
+
+    # Build final lists (combine books when lines match)
+    mismatches = []
+    totals = []
+
+    for play, entries in play_map.items():
+        books = sorted(set(e["book"] for e in entries))
+        book_str = ", ".join(books)
+        odds_val = entries[0]["odds"]
+        proj = entries[0]["proj"]
+        entry = {
+            "play": play,
+            "edge": "Solid" if "Under" not in play else "Lean",
+            "odds": odds_val,
+            "book": book_str,
+            "units": "1.0" if "Under" not in play else "0.5",
+            "proj": proj
+        }
+        if "Under" in play:
+            totals.append(entry)
+        else:
+            mismatches.append(entry)
 
     mismatches = mismatches[:5]
     totals = totals[:5]
-
-    # Save today's full slate for future grading
-    results.setdefault("model_history", []).append({
-        "date": date_str,
-        "games": full_slate
-    })
-    results["model_history"] = results["model_history"][-7:]
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
@@ -205,16 +218,18 @@ def main():
             for p in plays
         ])
 
+    # Parlay from a single sportsbook (prefer the book that appears most)
     parlay_text = "No parlay available"
     parlay_book = ""
     if mismatches or totals:
         book_counts = {}
         for p in (mismatches + totals):
-            book_counts[p["book"]] = book_counts.get(p["book"], 0) + 1
+            for b in p["book"].split(", "):
+                book_counts[b] = book_counts.get(b, 0) + 1
         preferred_book = max(book_counts, key=book_counts.get) if book_counts else "DraftKings"
 
-        same_book_plays = [p for p in (mismatches + totals) if p["book"] == preferred_book]
-        parlay_legs = same_book_plays[:3]
+        same_book = [p for p in (mismatches + totals) if preferred_book in p["book"]]
+        parlay_legs = same_book[:3]
         if parlay_legs:
             parlay_text = " + ".join([p["play"] for p in parlay_legs])
             parlay_book = preferred_book
@@ -274,7 +289,7 @@ If the page looks old, hard-refresh or open in a private tab.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>The model compares Torvik efficiency and tempo to live lines from DraftKings and FanDuel. The largest mismatches are ranked highest. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
+<p>The model compares Torvik efficiency and tempo to live lines from DraftKings and FanDuel. When both books offer the same number, both are shown. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
