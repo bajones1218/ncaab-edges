@@ -16,6 +16,8 @@ jobs:
       - name: Install dependencies
         run: pip install requests pytz
       - name: Generate edges page
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python generate_edges.py
       - name: Commit and push
         run: |
