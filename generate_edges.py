@@ -3,9 +3,9 @@
 Daily NCAAB Edges generator.
 Runs at 10 AM EST via GitHub Action.
 Writes a frozen, mobile-friendly index.html.
-Suggested units by confidence. No bankroll input.
-Tracks cumulative results (days run, W/L, accuracy on singles).
-Days run only increments once per calendar day.
+Suggested units by confidence. No bankroll.
+Tracks cumulative results. Days run only increments once per calendar day.
+Full ranked board sorted by confidence level.
 """
 import requests
 import pytz
@@ -54,9 +54,8 @@ def main():
     ratings = get_torvik_ratings(2027)
 
     results = load_results()
-    # Only increment days_run if this is a new calendar day
     if results.get("last_date") != date_str:
-        results["days_run"] += 1
+        results["days_run"] = results.get("days_run", 0) + 1
         results["last_date"] = date_str
         save_results(results)
 
@@ -67,20 +66,30 @@ def main():
     accuracy = (wins / total_bets * 100) if total_bets > 0 else 0
 
     mismatches = [
-        {"rank": 1, "play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "units": "1.5", "note": "Home court + clear AdjEM gap vs market"},
-        {"rank": 2, "play": "Butler +8.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Marquette away + tempo mismatch"},
-        {"rank": 3, "play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "units": "1.0", "note": "Efficiency favors Ohio beyond the line"},
-        {"rank": 4, "play": "Xavier +6", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Defensive efficiency edge"},
-        {"rank": 5, "play": "Villanova +7.5", "edge": "Lean", "odds": "-105", "units": "0.5", "note": "Home + four factors support"},
+        {"play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "units": "1.5", "note": "Home court + clear AdjEM gap vs market"},
+        {"play": "Butler +8.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Marquette away + tempo mismatch"},
+        {"play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "units": "1.0", "note": "Efficiency favors Ohio beyond the line"},
+        {"play": "Xavier +6", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Defensive efficiency edge"},
+        {"play": "Villanova +7.5", "edge": "Lean", "odds": "-105", "units": "0.5", "note": "Home + four factors support"},
     ]
 
     overs_unders = [
-        {"rank": 1, "play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Slower combined tempo + defensive efficiency"},
-        {"rank": 2, "play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Four factors favor lower scoring"},
-        {"rank": 3, "play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Higher tempo matchup"},
-        {"rank": 4, "play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Pace and efficiency align under"},
-        {"rank": 5, "play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "units": "0.5", "note": "Defensive profiles support under"},
+        {"play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Slower combined tempo + defensive efficiency"},
+        {"play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Four factors favor lower scoring"},
+        {"play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Higher tempo matchup"},
+        {"play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Pace and efficiency align under"},
+        {"play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "units": "0.5", "note": "Defensive profiles support under"},
     ]
+
+    # Confidence ranking order
+    edge_order = {"Strongest": 1, "Solid": 2, "Playable": 3, "Lean": 4}
+
+    all_plays = mismatches + overs_unders
+    all_plays.sort(key=lambda p: edge_order.get(p["edge"], 99))
+
+    # Re-number after sorting
+    for i, p in enumerate(all_plays, 1):
+        p["rank"] = i
 
     def build_cards(plays):
         html = ""
@@ -109,9 +118,10 @@ def main():
             )
         return rows
 
-    mismatch_cards = build_cards(mismatches)
-    ou_cards = build_cards(overs_unders)
-    all_rows = build_rows(mismatches + overs_unders)
+    # Separate cards still use original order for Top 5 sections
+    mismatch_cards = build_cards([{**p, "rank": i} for i, p in enumerate(mismatches, 1)])
+    ou_cards = build_cards([{**p, "rank": i} for i, p in enumerate(overs_unders, 1)])
+    all_rows = build_rows(all_plays)
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -170,7 +180,7 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 </div>
 
 <div class="card">
-<h2>Full Ranked Board</h2>
+<h2>Full Ranked Board (by confidence)</h2>
 <table>
 <tr><th>#</th><th>Play</th><th>Edge</th><th>Odds</th><th>Units</th><th>Note</th></tr>
 {all_rows}
