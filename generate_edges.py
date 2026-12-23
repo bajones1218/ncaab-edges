@@ -26,7 +26,18 @@ def normalize_name(name):
     name = name.replace("university", "").replace("college", "")
     mascots = ["seahawks", "colonials", "huskies", "lobos", "highlanders", "bobcats",
                "hoyas", "broncos", "golden eagles", "bulldogs", "wildcats", "eagles",
-               "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks"]
+               "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks",
+               "lions", "flyers", "vandals", "beavers", "devils", "sun devils",
+               "golden lions", "explorers", "friars", "musketeers", "billikens",
+               "bluejays", "red storm", "pirates", "gaels", "zags", "cougars",
+               "aztecs", "rebels", "wolf pack", "aggies", "longhorns", "sooners",
+               "jayhawks", "cyclones", "mountaineers", "volunteers", "commodores",
+               "razorbacks", "gamecocks", "gators", "seminoles", "hurricanes",
+               "yellow jackets", "tar heels", "blue devils", "cavaliers",
+               "hoosiers", "boilermakers", "spartans", "wolverines", "badgers",
+               "hawkeyes", "illini", "golden gophers", "terrapins", "nittany lions",
+               "scarlet knights", "fighting irish", "orange", "red raiders",
+               "horn frogs", "bears", "mustangs", "owls", "cougars", "bearcats"]
     for m in mascots:
         if name.endswith(" " + m):
             name = name[:-(len(m)+1)].strip()
@@ -343,10 +354,15 @@ def main():
 
     game_plays = {}
 
+    print(f"Odds games: {len(odds) if odds else 0}, Ratings: {len(ratings)}")
     if odds:
         for game in odds:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
+            h_found = find_team(home, ratings) is not None
+            a_found = find_team(away, ratings) is not None
+            if not h_found or not a_found:
+                print(f"No match: {away} @ {home} (h={h_found}, a={a_found})")
             proj_text, proj_margin, proj_total, tempo_penalty, h_rating, a_rating = project_score(home, away, ratings, factors)
 
             home_rest = rest_travel_note(h_rating.get("team_id") if h_rating else None, sched, pd.Timestamp(today))
