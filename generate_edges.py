@@ -4,7 +4,7 @@ NCAAB Edges page
 - DraftKings + FanDuel (combines books when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik CSV ratings (more reliable than JSON)
+- Torvik metrics for projected scores (aggressive name matching)
 - Full slate model accuracy tracker
 """
 import requests
@@ -29,7 +29,6 @@ def normalize_name(name):
     return " ".join(name.split())
 
 def get_torvik_ratings():
-    """Pull from Torvik CSV (has headers, more reliable)"""
     try:
         r = requests.get("https://barttorvik.com/2026_team_results.csv", timeout=30)
         r.raise_for_status()
@@ -48,10 +47,10 @@ def get_torvik_ratings():
                 ratings[normalize_name(team)] = entry
             except Exception:
                 continue
-        print(f"Loaded {len(ratings)} Torvik teams from CSV")
+        print(f"Loaded {len(ratings)} Torvik teams")
         return ratings
     except Exception as e:
-        print(f"Torvik CSV error: {e}")
+        print(f"Torvik error: {e}")
         return {}
 
 def get_odds():
@@ -96,39 +95,49 @@ def save_results(results):
     with open("results.json", "w") as f:
         json.dump(results, f, indent=2)
 
-def project_score(home, away, ratings):
-    if not ratings:
-        return "TBD", None, None
-    
-    def find_team(name):
-        if not name:
-            return None
-        if name in ratings:
-            return ratings[name]
-        norm = normalize_name(name)
-        if norm in ratings:
-            return ratings[norm]
+def find_team(name, ratings):
+    if not name or not ratings:
+        return None
+    # Exact
+    if name in ratings:
+        return ratings[name]
+    # Normalized exact
+    norm = normalize_name(name)
+    if norm in ratings:
+        return ratings[norm]
+    # Contains match
+    for key, val in ratings.items():
+        knorm = normalize_name(key)
+        if norm and knorm and (norm in knorm or knorm in norm):
+            return val
+    # Last word match (handles "State" schools)
+    name_last = norm.split()[-1] if norm.split() else ""
+    if len(name_last) > 3:
         for key, val in ratings.items():
             knorm = normalize_name(key)
-            if norm and knorm and (norm in knorm or knorm in norm):
+            if knorm.split() and knorm.split()[-1] == name_last:
                 return val
-            if norm.split() and knorm.split() and norm.split()[-1] == knorm.split()[-1] and len(norm.split()[-1]) > 3:
-                return val
-        return None
+    return None
+
+def project_score(home, away, ratings):
+    h = find_team(home, ratings)
+    a = find_team(away, ratings)
     
-    h = find_team(home)
-    a = find_team(away)
+    if h and a:
+        em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
+        tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
+        margin = (em_diff * 0.7) + 3.5
+        total = tempo * 2.05
+        home_score = (total + margin) / 2
+        away_score = (total - margin) / 2
+        return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
     
-    if not h or not a:
-        return "TBD", None, None
-    
-    em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
-    tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
-    margin = (em_diff * 0.7) + 3.5
-    total = tempo * 2.05
-    home_score = (total + margin) / 2
-    away_score = (total - margin) / 2
-    return f"{home} {home_score:.0f}, {away} {away_score:.0f}", home_score, away_score
+    # Log unmatched for debugging
+    if not h:
+        print(f"Unmatched home: {home}")
+    if not a:
+        print(f"Unmatched away: {away}")
+    return "TBD"
 
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
@@ -145,7 +154,7 @@ def main():
         for game in odds:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
-            proj_text, home_score, away_score = project_score(home, away, ratings)
+            proj_text = project_score(home, away, ratings)
 
             for book in game.get("bookmakers", []):
                 book_key = book.get("key", "").lower()
@@ -276,7 +285,7 @@ If the page looks old, hard-refresh or open in a private tab.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>The model compares Torvik efficiency and tempo to live lines from DraftKings and FanDuel. When both books offer the same number, both are shown. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
+<p>Projected scores use Torvik efficiency and tempo. When DraftKings and FanDuel offer the same number, both are shown. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
