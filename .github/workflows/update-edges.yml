@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: pip install requests pytz
+        run: pip install requests pytz pandas pyarrow
       - name: Generate edges page
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
