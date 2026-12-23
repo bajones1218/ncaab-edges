@@ -4,16 +4,15 @@ NCAAB Edges page
 - DraftKings + FanDuel
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Improved Torvik name matching for projected scores
-- Separate Singles and Parlay trackers
+- Torvik JSON + better name matching
+- Full slate model accuracy tracker (separate from best bets)
 """
 import requests
 import pytz
 from datetime import datetime
-from io import StringIO
-import csv
 import json
 import os
+import re
 
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
@@ -22,28 +21,32 @@ def normalize_name(name):
     if not name:
         return ""
     name = name.lower().strip()
-    for suffix in [" state", " st.", " st", " university", " u", " college"]:
+    name = re.sub(r"[^a-z0-9\s]", "", name)
+    for suffix in [" state", " st", " university", " college", " u"]:
         name = name.replace(suffix, "")
-    return name.strip()
+    return " ".join(name.split())
 
-def get_torvik_ratings(year=2027):
-    url = f"https://barttorvik.com/{year}_team_results.csv"
+def get_torvik_ratings():
     try:
-        r = requests.get(url, timeout=30)
+        r = requests.get("https://barttorvik.com/2026_team_results.json", timeout=30)
         r.raise_for_status()
-        reader = csv.DictReader(StringIO(r.text))
+        data = r.json()
         ratings = {}
-        for row in reader:
-            team = row.get("team", "").strip()
-            if team:
-                data = {
-                    "adj_em": float(row.get("adjem", 0) or 0),
-                    "tempo": float(row.get("adjt", 0) or 0),
-                }
-                ratings[team] = data
-                ratings[normalize_name(team)] = data
+        for item in data:
+            if isinstance(item, list) and len(item) > 1:
+                team = str(item[1]).strip()
+                try:
+                    adj_o = float(item[4]) if len(item) > 4 else 100
+                    adj_d = float(item[6]) if len(item) > 6 else 100
+                    adj_em = adj_o - adj_d
+                    tempo = float(item[-1]) if len(item) > 10 else 68
+                    ratings[team] = {"adj_em": adj_em, "tempo": tempo}
+                    ratings[normalize_name(team)] = {"adj_em": adj_em, "tempo": tempo}
+                except Exception:
+                    continue
         return ratings
-    except Exception:
+    except Exception as e:
+        print(f"Torvik error: {e}")
         return {}
 
 def get_odds():
@@ -71,11 +74,15 @@ def load_results():
             data.setdefault("parlay_wins", 0)
             data.setdefault("parlay_losses", 0)
             data.setdefault("parlay_units", 0.0)
+            data.setdefault("model_wins", 0)
+            data.setdefault("model_losses", 0)
+            data.setdefault("model_games", 0)
             return data
     return {
         "days_run": 0, "wins": 0, "losses": 0, "units": 0.0,
         "parlay_wins": 0, "parlay_losses": 0, "parlay_units": 0.0,
-        "last_date": "", "history": [],
+        "model_wins": 0, "model_losses": 0, "model_games": 0,
+        "last_date": "", "history": [], "model_history": [],
         "edge_stats": {
             "Strongest": {"alpha": 12, "beta": 8, "wins": 0, "losses": 0},
             "Solid": {"alpha": 10, "beta": 10, "wins": 0, "losses": 0},
@@ -90,26 +97,25 @@ def save_results(results):
 
 def project_score(home, away, ratings):
     if not ratings:
-        return "TBD"
+        return "TBD", None, None
     
-    h = ratings.get(home) or ratings.get(normalize_name(home))
-    a = ratings.get(away) or ratings.get(normalize_name(away))
+    def find_team(name):
+        if name in ratings:
+            return ratings[name]
+        norm = normalize_name(name)
+        if norm in ratings:
+            return ratings[norm]
+        for key, val in ratings.items():
+            knorm = normalize_name(key)
+            if norm and knorm and (norm in knorm or knorm in norm):
+                return val
+        return None
     
-    if not h:
-        home_norm = normalize_name(home)
-        for key, val in ratings.items():
-            if home_norm and (home_norm in normalize_name(key) or normalize_name(key) in home_norm):
-                h = val
-                break
-    if not a:
-        away_norm = normalize_name(away)
-        for key, val in ratings.items():
-            if away_norm and (away_norm in normalize_name(key) or normalize_name(key) in away_norm):
-                a = val
-                break
+    h = find_team(home)
+    a = find_team(away)
     
     if not h or not a:
-        return "TBD"
+        return "TBD", None, None
     
     em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
     tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
@@ -117,7 +123,8 @@ def project_score(home, away, ratings):
     total = tempo * 2.05
     home_score = (total + margin) / 2
     away_score = (total - margin) / 2
-    return f"{home} {home_score:.0f}, {away} {away_score:.0f}"
+    proj_text = f"{home} {home_score:.0f}, {away} {away_score:.0f}"
+    return proj_text, home_score, away_score
 
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
@@ -130,12 +137,22 @@ def main():
 
     mismatches = []
     totals = []
+    full_slate = []
 
     if odds:
         for game in odds:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
-            proj = project_score(home, away, ratings)
+            proj_text, home_score, away_score = project_score(home, away, ratings)
+
+            # Record full slate model lean
+            if home_score is not None and away_score is not None:
+                model_side = home if home_score > away_score else away
+                full_slate.append({
+                    "game": f"{away} vs {home}",
+                    "model_side": model_side,
+                    "proj": proj_text
+                })
 
             for book in game.get("bookmakers", []):
                 book_key = book.get("key", "").lower()
@@ -151,7 +168,7 @@ def main():
                                     "odds": o.get("price", -110),
                                     "book": book_name,
                                     "units": "1.0",
-                                    "proj": proj,
+                                    "proj": proj_text,
                                     "note": "Live spread"
                                 })
                     if market["key"] == "totals" and len(totals) < 8:
@@ -163,12 +180,19 @@ def main():
                                     "odds": o.get("price", -110),
                                     "book": book_name,
                                     "units": "0.5",
-                                    "proj": proj,
+                                    "proj": proj_text,
                                     "note": "Live total"
                                 })
 
     mismatches = mismatches[:5]
     totals = totals[:5]
+
+    # Save today's full slate for future grading
+    results.setdefault("model_history", []).append({
+        "date": date_str,
+        "games": full_slate
+    })
+    results["model_history"] = results["model_history"][-7:]
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
@@ -181,7 +205,6 @@ def main():
             for p in plays
         ])
 
-    # Parlay from a single sportsbook
     parlay_text = "No parlay available"
     parlay_book = ""
     if mismatches or totals:
@@ -205,6 +228,9 @@ def main():
     accuracy = (results.get("wins", 0) / total_graded * 100) if total_graded > 0 else 0
     p_total = results.get("parlay_wins", 0) + results.get("parlay_losses", 0)
     p_accuracy = (results.get("parlay_wins", 0) / p_total * 100) if p_total > 0 else 0
+
+    model_graded = results.get("model_wins", 0) + results.get("model_losses", 0)
+    model_accuracy = (results.get("model_wins", 0) / model_graded * 100) if model_graded > 0 else 0
 
     history = results.get("history", [])
     prev_html = "<p>No previous day data yet.</p>"
@@ -248,11 +274,22 @@ If the page looks old, hard-refresh or open in a private tab.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>The model compares Torvik efficiency and tempo to live lines from DraftKings and FanDuel. The largest mismatches are ranked highest. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. All picks are frozen at 7 AM EST.</p>
+<p>The model compares Torvik efficiency and tempo to live lines from DraftKings and FanDuel. The largest mismatches are ranked highest. The parlay is built entirely from one sportsbook. Singles and parlays are tracked separately. Model accuracy is also tracked across the full slate. All picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
-<h2>Singles Tracker</h2>
+<h2>Model Accuracy (Full Slate)</h2>
+<p>This measures how often the model’s projected side covers the number across <strong>every game</strong>, not just the top plays.</p>
+<div class="stats">
+  <div class="stat"><strong>{results.get('model_games', 0)}</strong>Games</div>
+  <div class="stat"><strong>{results.get('model_wins', 0)}</strong>Wins</div>
+  <div class="stat"><strong>{results.get('model_losses', 0)}</strong>Losses</div>
+  <div class="stat"><strong>{model_accuracy:.1f}%</strong>Accuracy</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Singles Tracker (Best Bets)</h2>
 <div class="stats">
   <div class="stat"><strong>{results.get('days_run', 0)}</strong>Days</div>
   <div class="stat"><strong>{results.get('wins', 0)}</strong>Wins</div>
