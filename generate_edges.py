@@ -149,22 +149,68 @@ def get_four_factors():
         return {}
 
 def get_odds():
-    if not ODDS_API_KEY:
-        return []
-    try:
-        params = {
-            "apiKey": ODDS_API_KEY,
-            "regions": "us",
-            "markets": "spreads,totals",
-            "oddsFormat": "american",
-            "bookmakers": "draftkings,fanduel"
-        }
-        r = requests.get(ODDS_API_URL, params=params, timeout=30)
-        r.raise_for_status()
-        return r.json()
-    except Exception as e:
-        print(f"Odds error: {e}")
-        return []
+    """Use morning snapshot for started games; refresh only for games not yet started."""
+    snapshot_file = "odds_snapshot.json"
+    today = datetime.now(pytz.timezone("America/New_York")).strftime("%Y-%m-%d")
+    now = datetime.now(pytz.timezone("America/New_York"))
+
+    snapshot = []
+    if os.path.exists(snapshot_file):
+        try:
+            with open(snapshot_file) as f:
+                data = json.load(f)
+            if data.get("date") == today:
+                snapshot = data.get("odds", [])
+        except Exception:
+            pass
+
+    # Fetch current odds
+    current = []
+    if ODDS_API_KEY:
+        try:
+            params = {
+                "apiKey": ODDS_API_KEY,
+                "regions": "us",
+                "markets": "spreads,totals",
+                "oddsFormat": "american",
+                "bookmakers": "draftkings,fanduel"
+            }
+            r = requests.get(ODDS_API_URL, params=params, timeout=30)
+            r.raise_for_status()
+            current = r.json()
+        except Exception as e:
+            print(f"Odds fetch error: {e}")
+
+    # If no snapshot yet, save current as today's snapshot
+    if not snapshot and current:
+        with open(snapshot_file, "w") as f:
+            json.dump({"date": today, "odds": current}, f)
+        return current
+
+    # Merge: started games use snapshot; not-started use current
+    result = []
+    snapshot_by_id = {g.get("id"): g for g in snapshot}
+    current_by_id = {g.get("id"): g for g in current}
+
+    all_ids = set(snapshot_by_id) | set(current_by_id)
+    for gid in all_ids:
+        snap = snapshot_by_id.get(gid)
+        curr = current_by_id.get(gid)
+        # Prefer snapshot if game has started
+        commence = None
+        if curr and curr.get("commence_time"):
+            commence = datetime.fromisoformat(curr["commence_time"].replace("Z", "+00:00"))
+        elif snap and snap.get("commence_time"):
+            commence = datetime.fromisoformat(snap["commence_time"].replace("Z", "+00:00"))
+        if commence and commence < now and snap:
+            result.append(snap)
+        elif curr:
+            result.append(curr)
+        elif snap:
+            result.append(snap)
+
+    print(f"Using {sum(1 for g in result if g in snapshot)} snapshot lines for started games")
+    return result
 
 def load_results():
     if os.path.exists("results.json"):
