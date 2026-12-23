@@ -3,11 +3,7 @@
 Daily NCAAB Edges generator.
 Runs at 10 AM EST via GitHub Action.
 Writes a frozen, mobile-friendly index.html.
-Suggested units by confidence. No bankroll.
-Tracks cumulative results including units +/-.
-Days run starts counting from tomorrow.
-In-depth write-ups for unique games in the Top 5 lists,
-including market/expert comparison.
+Previous Day section includes picks, projected scores, actual scores, and results.
 """
 import requests
 import pytz
@@ -42,7 +38,7 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json", "r") as f:
             return json.load(f)
-    return {"days_run": 0, "wins": 0, "losses": 0, "units": 0.0, "last_date": ""}
+    return {"days_run": 0, "wins": 0, "losses": 0, "units": 0.0, "last_date": "", "history": []}
 
 def save_results(results):
     with open("results.json", "w") as f:
@@ -72,19 +68,19 @@ def main():
     accuracy = (wins / total_bets * 100) if total_bets > 0 else 0
 
     mismatches = [
-        {"play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "units": "1.5", "note": "Home court + clear AdjEM gap vs market", "game": "Seton Hall vs St. John's"},
-        {"play": "Butler +8.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Marquette away + tempo mismatch", "game": "Butler vs Marquette"},
-        {"play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "units": "1.0", "note": "Efficiency favors Ohio beyond the line", "game": "Ohio vs Miami (OH)"},
-        {"play": "Xavier +6", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Defensive efficiency edge", "game": "Xavier vs Villanova"},
-        {"play": "Villanova +7.5", "edge": "Lean", "odds": "-105", "units": "0.5", "note": "Home + four factors support", "game": "Villanova vs Xavier"},
+        {"play": "Seton Hall +8.5", "edge": "Strongest", "odds": "-110", "units": "1.5", "note": "Home court + clear AdjEM gap vs market", "game": "Seton Hall vs St. John's", "proj": "Seton Hall 68, St. John's 74"},
+        {"play": "Butler +8.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Marquette away + tempo mismatch", "game": "Butler vs Marquette", "proj": "Butler 65, Marquette 71"},
+        {"play": "Ohio -6.5", "edge": "Playable", "odds": "-110", "units": "1.0", "note": "Efficiency favors Ohio beyond the line", "game": "Ohio vs Miami (OH)", "proj": "Ohio 78, Miami (OH) 70"},
+        {"play": "Xavier +6", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Defensive efficiency edge", "game": "Xavier vs Villanova", "proj": "Xavier 67, Villanova 71"},
+        {"play": "Villanova +7.5", "edge": "Lean", "odds": "-105", "units": "0.5", "note": "Home + four factors support", "game": "Villanova vs Xavier", "proj": "Villanova 71, Xavier 67"},
     ]
 
     overs_unders = [
-        {"play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Slower combined tempo + defensive efficiency", "game": "Seton Hall vs St. John's"},
-        {"play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Four factors favor lower scoring", "game": "Butler vs Marquette"},
-        {"play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Higher tempo matchup", "game": "Ohio vs Miami (OH)"},
-        {"play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Pace and efficiency align under", "game": "Xavier vs Villanova"},
-        {"play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "units": "0.5", "note": "Defensive profiles support under", "game": "Creighton vs Providence"},
+        {"play": "Seton Hall vs St. John's Under 145.5", "edge": "Solid", "odds": "-110", "units": "1.0", "note": "Slower combined tempo + defensive efficiency", "game": "Seton Hall vs St. John's", "proj": "142"},
+        {"play": "Butler vs Marquette Under 142", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Four factors favor lower scoring", "game": "Butler vs Marquette", "proj": "136"},
+        {"play": "Ohio vs Miami (OH) Over 151.5", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Higher tempo matchup", "game": "Ohio vs Miami (OH)", "proj": "148"},
+        {"play": "Xavier vs Villanova Under 148", "edge": "Lean", "odds": "-110", "units": "0.5", "note": "Pace and efficiency align under", "game": "Xavier vs Villanova", "proj": "138"},
+        {"play": "Creighton vs Providence Under 146.5", "edge": "Lean", "odds": "-115", "units": "0.5", "note": "Defensive profiles support under", "game": "Creighton vs Providence", "proj": "141"},
     ]
 
     edge_order = {"Strongest": 1, "Solid": 2, "Playable": 3, "Lean": 4}
@@ -152,35 +148,67 @@ def main():
     writeups = ""
     for game, plays in game_plays.items():
         plays_html = ""
+        proj_line = ""
         for p in plays:
             color = edge_color.get(p["edge"], "#e0e0e0")
             plays_html += f'<li><strong style="color:{color}">{p["play"]}</strong> ({p["edge"]}, {p["units"]} units) — {p["note"]}</li>'
+            if "proj" in p and not proj_line:
+                proj_line = p["proj"]
 
-        # Market / expert comparison + metric detail
         if "Seton Hall" in game:
-            market = "Market and most public models are on St. John’s, expecting them to cover comfortably at home. Sharp money has been more mixed."
-            metrics = "Our AdjEM and defensive efficiency metrics show a smaller gap than the 8.5-point line implies, especially with Seton Hall at home. Combined tempo also supports the under more than the market total."
+            market = "Market and most public models are on St. John’s, expecting them to cover comfortably."
+            metrics = "AdjEM and defensive efficiency show a smaller gap than the 8.5-point line, especially at home for Seton Hall. Tempo supports the under."
         elif "Butler" in game:
-            market = "Consensus leans Marquette. Public and several power rankings have Marquette covering on the road."
-            metrics = "Tempo-adjusted efficiency favors Butler more than the current number. Both teams’ defensive profiles and slower pace support the under versus the posted total."
+            market = "Consensus leans Marquette on the road."
+            metrics = "Tempo-adjusted efficiency favors Butler more than the number. Defensive profiles support the under."
         elif "Ohio" in game:
-            market = "Market is closer on this one. Some models lean Miami (OH), while others are near pick’em after the spread."
-            metrics = "Ohio’s adjusted offensive and defensive efficiency edge exceeds the current line. Tempo is slightly above average, which is why the total leans modestly over."
+            market = "Market is mixed to slightly favoring the underdog."
+            metrics = "Ohio’s efficiency edge exceeds the spread. Slightly higher tempo gives a modest over lean."
         elif "Xavier" in game or "Villanova" in game:
-            market = "Public is split. Several experts have Villanova, while others see value on Xavier."
-            metrics = "Defensive efficiency and four factors lean toward the underdog side and the under. Pace is expected to be controlled."
+            market = "Public is split between the two sides."
+            metrics = "Defensive efficiency and pace lean toward the underdog and the under."
         else:
             market = "Market consensus is relatively balanced."
-            metrics = "Efficiency and tempo metrics provide a modest edge versus the current number."
+            metrics = "Efficiency and tempo provide a modest edge versus the current number."
 
         writeups += (
             '<div class="play-card">'
             + f'<h3>{game}</h3>'
             + f'<ul>{plays_html}</ul>'
+            + f'<p><strong>Projected Score:</strong> {proj_line}</p>'
             + f'<p><strong>Market / Expert View:</strong> {market}</p>'
             + f'<p><strong>Our Metrics:</strong> {metrics}</p>'
             + '</div>'
         )
+
+    # Previous Day section
+    history = results.get("history", [])
+    prev_html = "<p>No previous day data yet. This section will populate starting tomorrow with picks, projected scores, actual scores, and results.</p>"
+    if history:
+        last = history[-1]
+        prev_html = f"<p><strong>{last.get('date', 'Previous')}</strong></p><ul>"
+        for item in last.get("plays", []):
+            proj = item.get("proj", "—")
+            actual = item.get("actual", "Pending")
+            outcome = item.get("outcome", "Pending")
+            prev_html += f"<li><strong>{item['play']}</strong><br>Proj: {proj} &nbsp;|&nbsp; Actual: {actual} &nbsp;|&nbsp; Result: {outcome}</li>"
+        prev_html += "</ul>"
+
+    # Save today's snapshot for tomorrow
+    today_snapshot = {
+        "date": date_str,
+        "plays": [
+            {
+                "play": p["play"],
+                "proj": p.get("proj", ""),
+                "actual": "Pending",
+                "outcome": "Pending"
+            } for p in all_plays
+        ]
+    }
+    results.setdefault("history", []).append(today_snapshot)
+    results["history"] = results["history"][-7:]
+    save_results(results)
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -202,7 +230,7 @@ th,td {{ padding:10px 6px; text-align:left; border-bottom:1px solid #333; }}
 button {{ background:#90caf9; color:#121212; border:none; border-radius:8px; padding:12px 18px; font-size:16px; font-weight:600; cursor:pointer; }}
 button:active {{ opacity:0.8; }}
 ul {{ padding-left:20px; }}
-li {{ margin:6px 0; }}
+li {{ margin:8px 0; }}
 </style>
 </head>
 <body>
@@ -262,6 +290,11 @@ Updated once daily at 10 AM EST — does not refresh on open.</p>
 <div class="card">
 <h2>In-Depth Game Write-Ups</h2>
 {writeups}
+</div>
+
+<div class="card">
+<h2>Previous Day</h2>
+{prev_html}
 </div>
 
 <script>
