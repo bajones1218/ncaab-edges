@@ -36,16 +36,30 @@ def normalize_name(name):
 def edge_to_label(edge_points, tempo_penalty=0):
     edge = abs(edge_points) - tempo_penalty
     if edge >= 12:
-        return "Strongest", 1.25, 82
+        return "Strongest", 82
     if edge >= 9:
-        return "Strongest", 1.25, 75
+        return "Strongest", 75
     if edge >= 6:
-        return "Solid", 1.0, 68
+        return "Solid", 68
     if edge >= 4:
-        return "Playable", 0.75, 60
+        return "Playable", 60
     if edge >= 2:
-        return "Lean", 0.5, 54
-    return "Pass", 0.0, 50
+        return "Lean", 54
+    return "Pass", 50
+
+def half_kelly(conf, american_odds):
+    """Half Kelly fraction as percentage of bankroll."""
+    if conf <= 50 or american_odds == 0:
+        return 0.0
+    p = conf / 100
+    q = 1 - p
+    if american_odds > 0:
+        b = american_odds / 100
+    else:
+        b = 100 / abs(american_odds)
+    full = (b * p - q) / b
+    half = max(0, full / 2)
+    return round(half * 100, 2)  # as percentage (1.5 = 1.5%)
 
 def get_sportsdataverse_ratings():
     try:
@@ -276,7 +290,7 @@ def grade_pending(results, ratings):
                 results["units"] = results.get("units", 0) - units
         results["pending"] = [p for p in results["pending"] if p not in graded]
         if graded:
-            results["daily_pnl"].append({"date": str(yesterday), "pnl": sum(p.get("units", 1) if p["outcome"]=="Win" else -p.get("units", 1) for p in graded) * BANKROLL})
+            results["daily_pnl"].append({"date": str(yesterday), "pnl": sum(p.get("units", 1) if p["outcome"]=="Win" else -p.get("units", 1) for p in graded) * (BANKROLL / 100)})
             results["daily_pnl"] = results["daily_pnl"][-30:]
     except Exception as e:
         print(f"Grading error: {e}")
@@ -324,7 +338,8 @@ def main():
                                 if proj_margin is None or proj_margin >= line:
                                     continue
                                 edge = line - proj_margin
-                            label, units, conf = edge_to_label(edge)
+                            label, conf = edge_to_label(edge)
+                            units = half_kelly(conf, o.get("price", -110))
                             if units == 0:
                                 continue
                             key = f"{team}|spread"
@@ -355,7 +370,8 @@ def main():
                             if side == "Under" and proj_total >= line:
                                 continue
                             edge = abs(proj_total - line)
-                            label, units, conf = edge_to_label(edge, tempo_penalty)
+                            label, conf = edge_to_label(edge, tempo_penalty)
+                            units = half_kelly(conf, o.get("price", -110))
                             if units == 0:
                                 continue
                             key = f"{away} vs {home}|total|{side}"
@@ -411,12 +427,12 @@ def main():
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
-    def make_list(plays):
+    def make_list(plays, bank):
         if not plays:
             return "<li>No plays available</li>"
         items = []
         for p in plays:
-            dollars = p["units"] * BANKROLL
+            dollars = p["units"] * (bank / 100)
             items.append(
                 f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> '
                 f'({p["edge"]} {p["conf"]}%, {p["units"]}u ~ ${dollars:.0f})<br>'
@@ -466,7 +482,7 @@ def main():
     # P/L
     start_bank = results.get("start_bankroll", 100)
     total_units = results.get("units", 0)
-    current_bank = start_bank + (total_units * start_bank)
+    current_bank = start_bank + (total_units * (start_bank / 100))
     pnl = current_bank - start_bank
     day_pnl = results.get("daily_pnl", [{}])[-1].get("pnl", 0) if results.get("daily_pnl") else 0
     month_pnl = sum(d.get("pnl", 0) for d in results.get("daily_pnl", [])[-30:])
@@ -543,7 +559,7 @@ li {{ margin:6px 0; font-size:14px; }}
 <body>
 <h1>NCAAB Edges</h1>
 <p class="meta">Snapshot: {date_str} at {time_str}<br>
-Updated once daily at 7 AM EST. Example dollars on ${BANKROLL} bankroll.</p>
+Updated once daily at 7 AM EST. Example dollars based on current bankroll.</p>
 
 <div class="card">
 <h2>How This Works</h2>
@@ -559,12 +575,12 @@ Updated once daily at 7 AM EST. Example dollars on ${BANKROLL} bankroll.</p>
 
 <div class="card">
 <h2>Top 5 Value Plays (Price Mismatches)</h2>
-<ul>{make_list(value)}</ul>
+<ul>{make_list(value, current_bank)}</ul>
 </div>
 
 <div class="card">
 <h2>Top 5 Over/Under</h2>
-<ul>{make_list(ou)}</ul>
+<ul>{make_list(ou, current_bank)}</ul>
 </div>
 
 <div class="card">
