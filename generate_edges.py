@@ -4,7 +4,7 @@ NCAAB Edges page
 - DraftKings + FanDuel (combines books when lines match)
 - Parlay locked to one sportsbook
 - Sportsbook shown next to odds
-- Torvik metrics with mascot stripping for projected scores
+- Torvik metrics with aggressive first-word matching
 - Full slate model accuracy tracker
 """
 import requests
@@ -18,57 +18,6 @@ import re
 
 ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds"
-
-ALIASES = {
-    "uconn": "connecticut",
-    "connecticut": "uconn",
-    "ole miss": "mississippi",
-    "mississippi": "ole miss",
-    "pitt": "pittsburgh",
-    "pittsburgh": "pitt",
-    "usc": "southern california",
-    "southern california": "usc",
-    "miami fl": "miami fl",
-    "miami": "miami fl",
-    "st johns": "st. john's",
-    "st. john's": "st. john's",
-    "saint john's": "st. john's",
-}
-
-def strip_mascot(name):
-    """Remove common mascot/nickname from end of team name"""
-    if not name:
-        return ""
-    name = name.lower().strip()
-    # Common mascots to strip
-    mascots = [
-        "seahawks", "colonials", "huskies", "lobos", "highlanders", "bobcats",
-        "hoyas", "broncos", "golden eagles", "bulldogs", "wildcats", "eagles",
-        "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks",
-        "falcons", "cougars", "mustangs", "aggies", "longhorns", "sooners",
-        "jayhawks", "cyclones", "mountaineers", "cavaliers", "hokies", "seminoles",
-        "gators", "volunteers", "crimson tide", "razorbacks", "rebels", "gamecocks",
-        "tar heels", "blue devils", "demon deacons", "wolfpack", "orange", "hurricanes",
-        "spartans", "wolverines", "badgers", "hoosiers", "boilermakers", "illini",
-        "hawkeyes", "gophers", "cornhuskers", "buffaloes", "utes", "beavers",
-        "ducks", "cougars", "huskies", "sun devils", "wildcats", "bruins",
-        "trojans", "cardinal", "aztecs", "rebels", "runnin' rebels", "wolf pack"
-    ]
-    for mascot in mascots:
-        if name.endswith(" " + mascot):
-            name = name[:-(len(mascot)+1)].strip()
-            break
-    return name
-
-def normalize_name(name):
-    if not name:
-        return ""
-    name = strip_mascot(name)
-    name = re.sub(r"[^a-z0-9\s]", "", name)
-    name = name.replace("state", "st").replace("st.", "st")
-    name = name.replace("university", "").replace("college", "")
-    name = " ".join(name.split())
-    return ALIASES.get(name, name)
 
 def get_torvik_ratings():
     try:
@@ -85,11 +34,14 @@ def get_torvik_ratings():
                 adj_d = float(row.get("adjde", 105) or 105)
                 tempo = float(row.get("adjt", 68) or 68)
                 entry = {"adj_em": round(adj_o - adj_d, 1), "tempo": tempo}
-                ratings[team] = entry
-                ratings[normalize_name(team)] = entry
+                ratings[team.lower()] = entry
+                # Also store first word
+                first = team.lower().split()[0]
+                if first not in ratings:
+                    ratings[first] = entry
             except Exception:
                 continue
-        print(f"Loaded {len(ratings)} Torvik teams")
+        print(f"Loaded {len(ratings)} Torvik entries")
         return ratings
     except Exception as e:
         print(f"Torvik error: {e}")
@@ -140,14 +92,23 @@ def save_results(results):
 def find_team(name, ratings):
     if not name or not ratings:
         return None
-    norm = normalize_name(name)
-    if norm in ratings:
-        return ratings[norm]
-    if name in ratings:
-        return ratings[name]
+    name_lower = name.lower()
+    # Exact
+    if name_lower in ratings:
+        return ratings[name_lower]
+    # First word
+    first = name_lower.split()[0]
+    if first in ratings:
+        return ratings[first]
+    # First two words
+    words = name_lower.split()
+    if len(words) >= 2:
+        two = words[0] + " " + words[1]
+        if two in ratings:
+            return ratings[two]
+    # Contains
     for key, val in ratings.items():
-        knorm = normalize_name(key)
-        if norm and knorm and (norm in knorm or knorm in norm):
+        if first in key or key in name_lower:
             return val
     return None
 
