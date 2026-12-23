@@ -47,19 +47,20 @@ def edge_to_label(edge_points, tempo_penalty=0):
         return "Lean", 54
     return "Pass", 50
 
-def half_kelly(conf, american_odds):
-    """Half Kelly fraction as percentage of bankroll."""
-    if conf <= 50 or american_odds == 0:
-        return 0.0
-    p = conf / 100
-    q = 1 - p
-    if american_odds > 0:
-        b = american_odds / 100
-    else:
-        b = 100 / abs(american_odds)
-    full = (b * p - q) / b
-    half = max(0, full / 2)
-    return round(half * 100, 2)  # as percentage (1.5 = 1.5%)
+def units_from_edge(edge_points):
+    """Edge-based units, max 5u."""
+    edge = abs(edge_points)
+    if edge >= 10:
+        return 5.0
+    if edge >= 8:
+        return 4.0
+    if edge >= 6:
+        return 3.0
+    if edge >= 4:
+        return 2.0
+    if edge >= 2:
+        return 1.0
+    return 0.5
 
 def get_sportsdataverse_ratings():
     try:
@@ -339,7 +340,7 @@ def main():
                                     continue
                                 edge = line - proj_margin
                             label, conf = edge_to_label(edge)
-                            units = half_kelly(conf, o.get("price", -110))
+                            units = units_from_edge(edge)
                             if units == 0:
                                 continue
                             key = f"{team}|spread"
@@ -371,7 +372,7 @@ def main():
                                 continue
                             edge = abs(proj_total - line)
                             label, conf = edge_to_label(edge, tempo_penalty)
-                            units = half_kelly(conf, o.get("price", -110))
+                            units = units_from_edge(edge)
                             if units == 0:
                                 continue
                             key = f"{away} vs {home}|total|{side}"
@@ -457,6 +458,12 @@ def main():
 
     def american_to_decimal(odds):
         return 1 + odds / 100 if odds > 0 else 1 + 100 / abs(odds)
+
+    def parlay_units(n):
+        legs = unique_parlay[:n]
+        if not legs:
+            return 0
+        return round(sum(p["units"] for p in legs) / len(legs), 2)
 
     def parlay_text(n):
         legs = unique_parlay[:n]
@@ -585,12 +592,12 @@ Updated once daily at 7 AM EST. Example dollars based on current bankroll.</p>
 
 <div class="card">
 <h2>2-Leg Parlay ({preferred})</h2>
-<p><strong>{parlay_text(2)[0]}</strong><br>Odds: {parlay_text(2)[1]}</p>
+<p><strong>{parlay_text(2)[0]}</strong><br>Odds: {parlay_text(2)[1]} | Units: {parlay_units(2)}u</p>
 </div>
 
 <div class="card">
 <h2>3-Leg Parlay ({preferred})</h2>
-<p><strong>{parlay_text(3)[0]}</strong><br>Odds: {parlay_text(3)[1]}</p>
+<p><strong>{parlay_text(3)[0]}</strong><br>Odds: {parlay_text(3)[1]} | Units: {parlay_units(3)}u</p>
 </div>
 
 <div class="card">
