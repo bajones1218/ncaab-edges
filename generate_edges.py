@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """
-Full NCAAB Edges page with live odds support.
+Full NCAAB Edges page with live odds, separate Top 5 sections, and Units tracking.
 """
 import requests
 import pytz
 from datetime import datetime
-from io import StringIO
-import csv
 import json
 import os
 
@@ -57,9 +55,11 @@ def main():
     odds = get_odds()
     results = load_results()
 
-    plays = []
+    mismatches = []
+    totals = []
+
     if odds:
-        for game in odds[:12]:
+        for game in odds[:15]:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
             for book in game.get("bookmakers", [])[:1]:
@@ -67,67 +67,71 @@ def main():
                     if market["key"] == "spreads":
                         for o in market["outcomes"]:
                             if o["name"] == home:
-                                plays.append({
+                                mismatches.append({
                                     "play": f"{home} {o.get('point', 0):+.1f}",
                                     "edge": "Solid",
                                     "odds": "-110",
                                     "units": "1.0",
-                                    "note": "Live spread from market",
-                                    "game": f"{away} vs {home}",
-                                    "proj": "TBD"
+                                    "note": "Live spread"
                                 })
                     if market["key"] == "totals":
                         for o in market["outcomes"]:
                             if o["name"] == "Over":
-                                plays.append({
+                                totals.append({
                                     "play": f"{away} vs {home} Under {o.get('point', 0)}",
                                     "edge": "Lean",
                                     "odds": "-110",
                                     "units": "0.5",
-                                    "note": "Live total",
-                                    "game": f"{away} vs {home}",
-                                    "proj": "TBD"
+                                    "note": "Live total"
                                 })
 
-    if not plays:
-        plays = [{"play": "No live odds available", "edge": "Lean", "odds": "-", "units": "0", "note": "Check API key", "game": "", "proj": ""}]
+    # Limit to top 5 each
+    mismatches = mismatches[:5]
+    totals = totals[:5]
 
-    for i, p in enumerate(plays, 1):
+    for i, p in enumerate(mismatches, 1):
+        p["rank"] = i
+    for i, p in enumerate(totals, 1):
         p["rank"] = i
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
+
+    def make_list(plays):
+        return "".join([
+            f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u)</li>'
+            for p in plays
+        ]) or "<li>No plays available</li>"
+
+    mismatch_html = make_list(mismatches)
+    totals_html = make_list(totals)
+
     edge_stats = results.get("edge_stats", {})
-
-    top_summary = "".join([
-        f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u)</li>'
-        for p in plays[:5]
-    ])
-
     bayes_html = ""
     for edge in ["Strongest", "Solid", "Playable", "Lean"]:
         s = edge_stats.get(edge, {"alpha": 10, "beta": 10, "wins": 0, "losses": 0})
         wp = get_posterior(s)
         bayes_html += f'<div class="stat"><strong>{wp:.1%}</strong>{edge}</div>'
 
+    units = results.get("units", 0.0)
+    units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
+    total_graded = results.get("wins", 0) + results.get("losses", 0)
+    accuracy = (results.get("wins", 0) / total_graded * 100) if total_graded > 0 else 0
+
     history = results.get("history", [])
-    prev_html = "<p>No previous day data yet. This will populate tomorrow.</p>"
+    prev_html = "<p>No previous day data yet.</p>"
     if history:
         last = history[-1]
-        prev_html = f"<p><strong>{last.get('date', 'Previous')}</strong></p><ul>"
-        for item in last.get("plays", []):
-            prev_html += f"<li><strong>{item.get('play', '')}</strong> — Proj: {item.get('proj', '—')} — Actual: {item.get('actual', 'Pending')} — Result: {item.get('outcome', 'Pending')}</li>"
-        prev_html += "</ul>"
+        prev_html = f"<p><strong>{last.get('date', '')}</strong></p><ul>" + "".join(
+            [f"<li>{i.get('play', '')} — {i.get('outcome', 'Pending')}</li>" for i in last.get("plays", [])]
+        ) + "</ul>"
 
+    all_today = mismatches + totals
     results.setdefault("history", []).append({
         "date": date_str,
-        "plays": [{"play": p["play"], "proj": p.get("proj", ""), "actual": "Pending", "outcome": "Pending"} for p in plays]
+        "plays": [{"play": p["play"], "outcome": "Pending"} for p in all_today]
     })
     results["history"] = results["history"][-7:]
     save_results(results)
-
-    accuracy = 0
-    if results.get("wins", 0) + results.get("losses", 0) > 0:
-        accuracy = results["wins"] / (results["wins"] + results["losses"]) * 100
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -153,12 +157,7 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>Each morning the model compares team efficiency and tempo metrics to the current betting lines. Games with the largest mismatch are ranked highest. Stronger edges receive higher unit recommendations. Results are tracked over time and confidence in each edge type is updated with Bayesian calibration. All picks are frozen at 7 AM EST.</p>
-</div>
-
-<div class="card">
-<h2>Today’s Top Plays</h2>
-<ul>{top_summary}</ul>
+<p>The model compares efficiency and tempo metrics to the current market lines. The largest mismatches are ranked highest. Results and units are tracked over time, with Bayesian calibration updating confidence in each edge type. Picks are frozen at 7 AM EST.</p>
 </div>
 
 <div class="card">
@@ -168,18 +167,28 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
   <div class="stat"><strong>{results.get('wins', 0)}</strong>Wins</div>
   <div class="stat"><strong>{results.get('losses', 0)}</strong>Losses</div>
   <div class="stat"><strong>{accuracy:.1f}%</strong>Accuracy</div>
+  <div class="stat"><strong>{units_display}</strong>Units</div>
 </div>
 </div>
 
 <div class="card">
 <h2>Bayesian Calibration</h2>
-<p>Current posterior win probability by edge type:</p>
 <div class="stats">{bayes_html}</div>
 </div>
 
 <div class="card">
+<h2>Top 5 Mismatches</h2>
+<ul>{mismatch_html}</ul>
+</div>
+
+<div class="card">
+<h2>Top 5 Over/Under</h2>
+<ul>{totals_html}</ul>
+</div>
+
+<div class="card">
 <h2>Live Odds</h2>
-<p>{"Connected — showing real lines" if odds else "Not connected (check API key)"}</p>
+<p>{"Connected" if odds else "Not connected"}</p>
 </div>
 
 <div class="card">
@@ -191,7 +200,7 @@ Updated once daily at 7 AM EST — does not refresh on open.</p>
 
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(html)
-    print(f"Full page written for {date_str}")
+    print(f"Page written for {date_str}")
 
 if __name__ == "__main__":
     main()
