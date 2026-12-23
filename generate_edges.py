@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """
-NCAAB Edges page
-- Spreads: current linear model (AdjEM blend + home court)
-- Totals: improved projection using tempo + four-factor and form adjustments
-- DraftKings + FanDuel best-odds selection
+NCAAB Edges - Price/Odds Mismatch Focus
+Sections: Safest, Value, Under 15, Over/Under, 2/3/4-leg parlays
 """
 import requests
 import pytz
@@ -35,86 +33,68 @@ def normalize_name(name):
             break
     return " ".join(name.split())
 
-def edge_to_label_units(edge_points, tempo_penalty=0):
+def edge_to_label(edge_points, tempo_penalty=0):
     edge = abs(edge_points) - tempo_penalty
     if edge >= 8:
-        return "Strongest", 1.25
+        return "Strongest", 1.25, 60
     if edge >= 5:
-        return "Solid", 1.0
+        return "Solid", 1.0, 56
     if edge >= 3:
-        return "Playable", 0.75
+        return "Playable", 0.75, 53
     if edge >= 1:
-        return "Lean", 0.5
-    return "Pass", 0.0
+        return "Lean", 0.5, 51
+    return "Pass", 0.0, 50
 
 def get_sportsdataverse_ratings():
     try:
         r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/mbb_ratings/mbb_ratings_2026.parquet", timeout=30)
         r.raise_for_status()
         ratings_df = pd.read_parquet(BytesIO(r.content))
-
         r2 = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/mbb_groups/mbb_team_group_seasons.parquet", timeout=30)
         r2.raise_for_status()
         names_df = pd.read_parquet(BytesIO(r2.content))
         names_df = names_df[names_df["season"] == 2026][["team_id", "team_name"]].drop_duplicates()
-
         merged = ratings_df.merge(names_df, on="team_id", how="left")
         ratings = {}
         for _, row in merged.iterrows():
             team = str(row.get("team_name", "")).strip()
             if not team or team == "nan":
                 continue
-            adj_em = float(row.get("adj_em", 0))
-            adj_em_blend = float(row.get("adj_em_blend", adj_em))
             entry = {
-                "adj_em": round(adj_em, 1),
-                "adj_em_blend": round(adj_em_blend, 1),
+                "adj_em": round(float(row.get("adj_em", 0)), 1),
+                "adj_em_blend": round(float(row.get("adj_em_blend", row.get("adj_em", 0))), 1),
                 "tempo": float(row.get("adj_tempo", 68)),
                 "games": int(row.get("games", 0))
             }
             ratings[team] = entry
             ratings[normalize_name(team)] = entry
-        print(f"Loaded {len(ratings)} SportsDataverse teams")
         return ratings
     except Exception as e:
-        print(f"SportsDataverse error: {e}")
+        print(f"Ratings error: {e}")
         return {}
 
 def get_four_factors():
-    """Load current-season four factors and recent form from team box scores."""
     try:
         r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2026.parquet", timeout=60)
         r.raise_for_status()
         box = pd.read_parquet(BytesIO(r.content))
         box['eFG'] = (box['field_goals_made'] + 0.5 * box['three_point_field_goals_made']) / box['field_goals_attempted'].replace(0, np.nan)
         box['TOV'] = box['total_turnovers'] / (box['field_goals_attempted'] + 0.44 * box['free_throws_attempted'] + box['total_turnovers']).replace(0, np.nan)
-        box['ORB'] = box['offensive_rebounds'] / (box['offensive_rebounds'] + box['defensive_rebounds']).replace(0, np.nan)
-        box['FTR'] = box['free_throws_attempted'] / box['field_goals_attempted'].replace(0, np.nan)
-
-        season = box.groupby('team_id').agg({
-            'eFG': 'mean', 'TOV': 'mean', 'ORB': 'mean', 'FTR': 'mean'
-        }).reset_index()
-
-        # Last-5 form
         box = box.sort_values(['team_id', 'game_date'])
         box['eFG_l5'] = box.groupby('team_id')['eFG'].transform(lambda x: x.rolling(5, min_periods=1).mean())
+        season = box.groupby('team_id').agg({'eFG': 'mean', 'TOV': 'mean'}).reset_index()
         last5 = box.groupby('team_id').tail(1)[['team_id', 'eFG_l5']]
-
         ff = season.merge(last5, on='team_id', how='left')
         factors = {}
         for _, row in ff.iterrows():
-            tid = str(row['team_id'])
-            factors[tid] = {
+            factors[str(row['team_id'])] = {
                 'eFG': float(row['eFG']) if pd.notna(row['eFG']) else 0.5,
                 'TOV': float(row['TOV']) if pd.notna(row['TOV']) else 0.18,
-                'ORB': float(row['ORB']) if pd.notna(row['ORB']) else 0.28,
-                'FTR': float(row['FTR']) if pd.notna(row['FTR']) else 0.30,
                 'eFG_l5': float(row['eFG_l5']) if pd.notna(row['eFG_l5']) else 0.5
             }
-        print(f"Loaded four factors for {len(factors)} teams")
         return factors
     except Exception as e:
-        print(f"Four factors error: {e}")
+        print(f"Factors error: {e}")
         return {}
 
 def get_odds():
@@ -139,21 +119,26 @@ def load_results():
     if os.path.exists("results.json"):
         with open("results.json") as f:
             data = json.load(f)
-            for key in ["parlay_wins", "parlay_losses", "parlay_units", "model_wins", "model_losses", "model_games"]:
+            for key in ["safest_wins", "safest_losses", "safest_units",
+                        "value_wins", "value_losses", "value_units",
+                        "u15_wins", "u15_losses", "u15_units",
+                        "ou_wins", "ou_losses", "ou_units",
+                        "parlay2_wins", "parlay2_losses", "parlay2_units",
+                        "parlay3_wins", "parlay3_losses", "parlay3_units",
+                        "parlay4_wins", "parlay4_losses", "parlay4_units"]:
                 data.setdefault(key, 0 if "units" not in key else 0.0)
             return data
-    return {
-        "days_run": 0, "wins": 0, "losses": 0, "units": 0.0,
-        "parlay_wins": 0, "parlay_losses": 0, "parlay_units": 0.0,
-        "model_wins": 0, "model_losses": 0, "model_games": 0,
-        "last_date": "", "history": [], "model_history": [],
-        "edge_stats": {
-            "Strongest": {"alpha": 12, "beta": 8, "wins": 0, "losses": 0},
-            "Solid": {"alpha": 10, "beta": 10, "wins": 0, "losses": 0},
-            "Playable": {"alpha": 9, "beta": 11, "wins": 0, "losses": 0},
-            "Lean": {"alpha": 8, "beta": 12, "wins": 0, "losses": 0}
-        }
-    }
+    return {k: 0 if "units" not in k else 0.0 for k in [
+        "days_run", "wins", "losses", "units",
+        "safest_wins", "safest_losses", "safest_units",
+        "value_wins", "value_losses", "value_units",
+        "u15_wins", "u15_losses", "u15_units",
+        "ou_wins", "ou_losses", "ou_units",
+        "parlay2_wins", "parlay2_losses", "parlay2_units",
+        "parlay3_wins", "parlay3_losses", "parlay3_units",
+        "parlay4_wins", "parlay4_losses", "parlay4_units",
+        "model_wins", "model_losses", "model_games"
+    ]} | {"last_date": "", "history": []}
 
 def save_results(results):
     with open("results.json", "w") as f:
@@ -177,49 +162,32 @@ def find_team(name, ratings):
     return None
 
 def project_score(home, away, ratings, factors=None):
-    """Spreads use linear model. Totals use tempo + four-factor/form adjustment."""
     h = find_team(home, ratings)
     a = find_team(away, ratings)
     if not h or not a:
         return "TBD", None, None, 0
-
-    # --- SPREAD (unchanged linear model) ---
-    em_diff = h.get("adj_em_blend", h.get("adj_em", 0)) - a.get("adj_em_blend", a.get("adj_em", 0))
-    home_games = h.get("games", 0)
-    hca = 3.5 + min(home_games / 40, 0.5)
+    em_diff = h.get("adj_em_blend", 0) - a.get("adj_em_blend", 0)
+    hca = 3.5 + min(h.get("games", 0) / 40, 0.5)
     margin = (em_diff * 0.7) + hca
-
-    # --- TOTAL (improved) ---
     tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
     base_total = tempo * 2.05
-
-    # Four-factor and form adjustment (from backtest: ~1.9 pt improvement)
     total_adj = 0.0
     if factors:
-        # Look up by team name (factors keyed by team_id; fall back to name match)
-        hf = None
-        af = None
+        hf = af = None
         for key, val in factors.items():
-            if home.lower() in key.lower() or key.lower() in home.lower():
+            if home.lower() in str(key).lower() or str(key).lower() in home.lower():
                 hf = val
-            if away.lower() in key.lower() or key.lower() in away.lower():
+            if away.lower() in str(key).lower() or str(key).lower() in away.lower():
                 af = val
         if hf and af:
             efg_diff = hf.get('eFG', 0.5) - af.get('eFG', 0.5)
-            tov_diff = af.get('TOV', 0.18) - hf.get('TOV', 0.18)  # lower TOV is better
+            tov_diff = af.get('TOV', 0.18) - hf.get('TOV', 0.18)
             form_diff = hf.get('eFG_l5', 0.5) - af.get('eFG_l5', 0.5)
-            # Weights calibrated from backtest direction
             total_adj = (efg_diff * 25) + (tov_diff * 15) + (form_diff * 10)
-
     total = base_total + total_adj
-
-    # Tempo mismatch penalty for confidence
     tempo_diff = abs(h.get("tempo", 68) - a.get("tempo", 68))
     tempo_penalty = 1.0 if tempo_diff > 6 else 0.0
-
-    home_score = (total + margin) / 2
-    away_score = (total - margin) / 2
-    return f"{home} {home_score:.0f}, {away} {away_score:.0f}", margin, total, tempo_penalty
+    return f"{home} {(total + margin)/2:.0f}, {away} {(total - margin)/2:.0f}", margin, total, tempo_penalty
 
 def best_odds(entries):
     if not entries:
@@ -251,59 +219,67 @@ def main():
                 for market in book.get("markets", []):
                     if market["key"] == "spreads":
                         for o in market["outcomes"]:
-                            if o["name"] == home:
-                                line = o.get("point", 0)
-                                edge = abs((proj_margin or 0) - line)
-                                label, units = edge_to_label_units(edge)
-                                if units == 0:
+                            team = o["name"]
+                            line = o.get("point", 0)
+                            if team == home:
+                                if proj_margin is None or proj_margin <= -line:
                                     continue
-                                key = f"{home}|spread"
-                                game_plays.setdefault(key, []).append({
-                                    "play": f"{home} {line:+.1f}",
-                                    "odds": o.get("price", -110),
-                                    "book": book_name,
-                                    "proj": proj_text,
-                                    "type": "spread",
-                                    "line": line,
-                                    "edge": edge,
-                                    "label": label,
-                                    "units": units
-                                })
+                                edge = proj_margin + line
+                            else:
+                                if proj_margin is None or proj_margin >= line:
+                                    continue
+                                edge = line - proj_margin
+                            label, units, conf = edge_to_label(edge)
+                            if units == 0:
+                                continue
+                            key = f"{team}|spread"
+                            game_plays.setdefault(key, []).append({
+                                "play": f"{team} {line:+.1f}",
+                                "odds": o.get("price", -110),
+                                "book": book_name,
+                                "proj": proj_text,
+                                "type": "spread",
+                                "line": abs(line),
+                                "edge": edge,
+                                "label": label,
+                                "units": units,
+                                "conf": conf
+                            })
                     if market["key"] == "totals":
                         for o in market["outcomes"]:
-                            if o["name"] in ("Over", "Under"):
-                                line = o.get("point", 0)
-                                side = o["name"]
-                                if proj_total is None:
-                                    continue
-                                if side == "Over" and proj_total <= line:
-                                    continue
-                                if side == "Under" and proj_total >= line:
-                                    continue
-                                edge = abs(proj_total - line)
-                                label, units = edge_to_label_units(edge, tempo_penalty)
-                                if units == 0:
-                                    continue
-                                key = f"{away} vs {home}|total|{side}"
-                                game_plays.setdefault(key, []).append({
-                                    "play": f"{away} vs {home} {side} {line}",
-                                    "odds": o.get("price", -110),
-                                    "book": book_name,
-                                    "proj": proj_text,
-                                    "type": "total",
-                                    "line": line,
-                                    "edge": edge,
-                                    "label": label,
-                                    "units": units
-                                })
+                            if o["name"] not in ("Over", "Under"):
+                                continue
+                            line = o.get("point", 0)
+                            side = o["name"]
+                            if proj_total is None:
+                                continue
+                            if side == "Over" and proj_total <= line:
+                                continue
+                            if side == "Under" and proj_total >= line:
+                                continue
+                            edge = abs(proj_total - line)
+                            label, units, conf = edge_to_label(edge, tempo_penalty)
+                            if units == 0:
+                                continue
+                            key = f"{away} vs {home}|total|{side}"
+                            game_plays.setdefault(key, []).append({
+                                "play": f"{away} vs {home} {side} {line}",
+                                "odds": o.get("price", -110),
+                                "book": book_name,
+                                "proj": proj_text,
+                                "type": "total",
+                                "line": line,
+                                "edge": edge,
+                                "label": label,
+                                "units": units,
+                                "conf": conf
+                            })
 
     final_plays = []
     for key, entries in game_plays.items():
         if not entries:
             continue
-        # Pick the single best line for this game/side by edge size, then by odds
         best = max(entries, key=lambda e: (e["edge"], e["odds"]))
-        # If other books have the exact same line and odds, combine them
         same = [e for e in entries if e["line"] == best["line"] and e["odds"] == best["odds"]]
         books = sorted(set(e["book"] for e in same))
         final_plays.append({
@@ -313,13 +289,24 @@ def main():
             "book": ", ".join(books),
             "units": best["units"],
             "proj": best["proj"],
-            "edge_size": best["edge"]
+            "edge_size": best["edge"],
+            "conf": best["conf"],
+            "type": best["type"],
+            "line": best["line"]
         })
 
-    final_plays.sort(key=lambda x: x["edge_size"], reverse=True)
+    # Categories
+    spreads = [p for p in final_plays if p["type"] == "spread"]
+    totals = [p for p in final_plays if p["type"] == "total"]
 
-    mismatches = [p for p in final_plays if "Under" not in p["play"] and "Over" not in p["play"]][:5]
-    totals = [p for p in final_plays if "Under" in p["play"] or "Over" in p["play"]][:5]
+    # Safest: highest confidence first
+    safest = sorted(spreads, key=lambda x: x["conf"], reverse=True)[:5]
+    # Value: biggest edge (price mismatch)
+    value = sorted(spreads, key=lambda x: x["edge_size"], reverse=True)[:5]
+    # Under 15: spreads with line < 15, sorted by edge
+    u15 = sorted([p for p in spreads if p["line"] < 15], key=lambda x: x["edge_size"], reverse=True)[:5]
+    # Over/Under
+    ou = sorted(totals, key=lambda x: x["edge_size"], reverse=True)[:5]
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
@@ -330,136 +317,117 @@ def main():
         for p in plays:
             dollars = p["units"] * BANKROLL
             items.append(
-                f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> ({p["edge"]}, {p["units"]}u ~ ${dollars:.0f})<br>'
-                f'Odds: {p["odds"]} ({p["book"]}) - Proj: {p.get("proj", "TBD")}</li>'
+                f'<li><strong style="color:{edge_color.get(p["edge"], "#e0e0e0")}">{p["play"]}</strong> '
+                f'({p["edge"]} {p["conf"]}%, {p["units"]}u ~ ${dollars:.0f})<br>'
+                f'Odds: {p["odds"]} ({p["book"]}) | Proj: {p.get("proj", "TBD")}</li>'
             )
         return "".join(items)
 
-    parlay_text = "No parlay available"
-    parlay_book = ""
-    if final_plays:
-        book_counts = {}
-        for p in final_plays:
-            for b in p["book"].split(", "):
-                book_counts[b] = book_counts.get(b, 0) + 1
-        preferred_book = max(book_counts, key=book_counts.get) if book_counts else "DraftKings"
-        same_book = [p for p in final_plays if preferred_book in p["book"]]
-        parlay_legs = same_book[:3]
-        if parlay_legs:
-            parlay_text = " + ".join([p["play"] for p in parlay_legs])
-            parlay_book = preferred_book
+    # Parlays from safest + value (prefer one book)
+    all_for_parlay = safest + value
+    book_counts = {}
+    for p in all_for_parlay:
+        for b in p["book"].split(", "):
+            book_counts[b] = book_counts.get(b, 0) + 1
+    preferred = max(book_counts, key=book_counts.get) if book_counts else "DraftKings"
+    same_book = [p for p in all_for_parlay if preferred in p["book"]]
+    # Deduplicate by play text
+    seen = set()
+    unique_parlay = []
+    for p in same_book:
+        if p["play"] not in seen:
+            seen.add(p["play"])
+            unique_parlay.append(p)
 
-    units = results.get("units", 0.0)
-    units_display = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
-    p_units = results.get("parlay_units", 0.0)
-    p_units_display = f"+{p_units:.1f}" if p_units >= 0 else f"{p_units:.1f}"
+    def parlay_text(n):
+        legs = unique_parlay[:n]
+        if len(legs) < n:
+            return "Not enough plays"
+        return " + ".join([p["play"] for p in legs])
 
-    total_graded = results.get("wins", 0) + results.get("losses", 0)
-    accuracy = (results.get("wins", 0) / total_graded * 100) if total_graded > 0 else 0
-    p_total = results.get("parlay_wins", 0) + results.get("parlay_losses", 0)
-    p_accuracy = (results.get("parlay_wins", 0) / p_total * 100) if p_total > 0 else 0
-
-    model_graded = results.get("model_wins", 0) + results.get("model_losses", 0)
-    model_accuracy = (results.get("model_wins", 0) / model_graded * 100) if model_graded > 0 else 0
-
-    history = results.get("history", [])
-    prev_html = "<p>No previous day data yet.</p>"
-    if history:
-        last = history[-1]
-        prev_html = f"<p><strong>{last.get('date', '')}</strong></p><ul>"
-        for item in last.get("plays", []):
-            prev_html += f"<li>{item.get('play', '')} - Proj: {item.get('proj', '-')} - Actual: {item.get('actual', 'Pending')} - {item.get('outcome', 'Pending')}</li>"
-        prev_html += "</ul>"
-
-    today_plays = mismatches + totals
-    results.setdefault("history", []).append({
-        "date": date_str,
-        "plays": [{"play": p["play"], "proj": p.get("proj", "TBD"), "actual": "Pending", "outcome": "Pending"} for p in today_plays]
-    })
-    results["history"] = results["history"][-7:]
-    save_results(results)
+    def tracker_html(title, wins, losses, units):
+        total = wins + losses
+        acc = (wins / total * 100) if total > 0 else 0
+        u_disp = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
+        return f'''<div class="card"><h2>{title}</h2><div class="stats">
+          <div class="stat"><strong>{wins}</strong>Wins</div>
+          <div class="stat"><strong>{losses}</strong>Losses</div>
+          <div class="stat"><strong>{acc:.1f}%</strong>Accuracy</div>
+          <div class="stat"><strong>{u_disp}</strong>Units</div>
+        </div></div>'''
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NCAAB Edges - {date_str}</title>
 <style>
-body {{ font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:16px; line-height:1.5; }}
-h1,h2 {{ color:#90caf9; margin:12px 0 8px; }}
-.card {{ background:#1e1e1e; border-radius:12px; padding:16px; margin:14px 0; }}
-.stats {{ display:flex; gap:12px; flex-wrap:wrap; }}
-.stat {{ background:#252525; padding:12px 16px; border-radius:10px; min-width:90px; text-align:center; }}
-.stat strong {{ display:block; font-size:22px; color:#90caf9; }}
-ul {{ padding-left:20px; }}
-li {{ margin:8px 0; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#121212; color:#e0e0e0; margin:0; padding:12px; line-height:1.4; }}
+h1 {{ color:#90caf9; font-size:22px; margin:8px 0; }}
+h2 {{ color:#90caf9; font-size:16px; margin:10px 0 6px; }}
+.card {{ background:#1e1e1e; border-radius:10px; padding:12px; margin:10px 0; }}
+.stats {{ display:flex; gap:8px; flex-wrap:wrap; }}
+.stat {{ background:#252525; padding:8px 10px; border-radius:8px; min-width:70px; text-align:center; font-size:13px; }}
+.stat strong {{ display:block; font-size:18px; color:#90caf9; }}
+ul {{ padding-left:18px; margin:4px 0; }}
+li {{ margin:6px 0; font-size:14px; }}
+.meta {{ font-size:12px; color:#aaa; margin-bottom:8px; }}
 </style>
 </head>
 <body>
 <h1>NCAAB Edges</h1>
-<p>Snapshot: {date_str} at {time_str}<br>
-Updated once daily at 7 AM EST - does not refresh on open.<br>
-If the page looks old, hard-refresh or open in a private tab.<br>
-Example dollars based on a ${BANKROLL} bankroll.</p>
+<p class="meta">Snapshot: {date_str} at {time_str}<br>
+Updated once daily at 7 AM EST. Example dollars on ${BANKROLL} bankroll.</p>
 
 <div class="card">
 <h2>How This Works</h2>
-<p>Spreads use the linear efficiency model (blended AdjEM + home court). Totals use an improved projection that adds four-factor and recent-form adjustments on top of tempo. When books differ, only the best odds are shown. The parlay prefers the highest-edge legs from one sportsbook. All picks are frozen at 7 AM EST.</p>
+<p style="font-size:13px;">Spreads use blended AdjEM + home court. Totals add four-factor and form adjustments. Only sides the projection supports are shown. Safest ranks by confidence; Value ranks by edge size. Parlays prefer one sportsbook.</p>
+</div>
+
+{tracker_html("Safest Plays Tracker", results.get("safest_wins",0), results.get("safest_losses",0), results.get("safest_units",0))}
+{tracker_html("Value Plays Tracker", results.get("value_wins",0), results.get("value_losses",0), results.get("value_units",0))}
+{tracker_html("Under 15 Tracker", results.get("u15_wins",0), results.get("u15_losses",0), results.get("u15_units",0))}
+{tracker_html("Over/Under Tracker", results.get("ou_wins",0), results.get("ou_losses",0), results.get("ou_units",0))}
+{tracker_html("2-Leg Parlay Tracker", results.get("parlay2_wins",0), results.get("parlay2_losses",0), results.get("parlay2_units",0))}
+{tracker_html("3-Leg Parlay Tracker", results.get("parlay3_wins",0), results.get("parlay3_losses",0), results.get("parlay3_units",0))}
+{tracker_html("4-Leg Parlay Tracker", results.get("parlay4_wins",0), results.get("parlay4_losses",0), results.get("parlay4_units",0))}
+
+<div class="card">
+<h2>Top 5 Safest Plays</h2>
+<ul>{make_list(safest)}</ul>
 </div>
 
 <div class="card">
-<h2>Model Accuracy (Full Slate)</h2>
-<p>This measures how often the model's projected side covers the number across <strong>every game</strong>, not just the top plays.</p>
-<div class="stats">
-  <div class="stat"><strong>{results.get('model_games', 0)}</strong>Games</div>
-  <div class="stat"><strong>{results.get('model_wins', 0)}</strong>Wins</div>
-  <div class="stat"><strong>{results.get('model_losses', 0)}</strong>Losses</div>
-  <div class="stat"><strong>{model_accuracy:.1f}%</strong>Accuracy</div>
-</div>
+<h2>Top 5 Value Plays (Price Mismatches)</h2>
+<ul>{make_list(value)}</ul>
 </div>
 
 <div class="card">
-<h2>Singles Tracker (Best Bets)</h2>
-<div class="stats">
-  <div class="stat"><strong>{results.get('days_run', 0)}</strong>Days</div>
-  <div class="stat"><strong>{results.get('wins', 0)}</strong>Wins</div>
-  <div class="stat"><strong>{results.get('losses', 0)}</strong>Losses</div>
-  <div class="stat"><strong>{accuracy:.1f}%</strong>Accuracy</div>
-  <div class="stat"><strong>{units_display}</strong>Units</div>
-</div>
-</div>
-
-<div class="card">
-<h2>Parlay Tracker</h2>
-<div class="stats">
-  <div class="stat"><strong>{results.get('parlay_wins', 0)}</strong>Wins</div>
-  <div class="stat"><strong>{results.get('parlay_losses', 0)}</strong>Losses</div>
-  <div class="stat"><strong>{p_accuracy:.1f}%</strong>Accuracy</div>
-  <div class="stat"><strong>{p_units_display}</strong>Units</div>
-</div>
-</div>
-
-<div class="card">
-<h2>Top 5 Mismatches</h2>
-<ul>{make_list(mismatches)}</ul>
+<h2>Top 5 Under 15 Mismatches</h2>
+<ul>{make_list(u15)}</ul>
 </div>
 
 <div class="card">
 <h2>Top 5 Over/Under</h2>
-<ul>{make_list(totals)}</ul>
+<ul>{make_list(ou)}</ul>
 </div>
 
 <div class="card">
-<h2>Best 3-Leg Parlay ({parlay_book})</h2>
-<p><strong>{parlay_text}</strong></p>
-<p>Highest-edge legs from the same sportsbook.</p>
+<h2>2-Leg Parlay ({preferred})</h2>
+<p><strong>{parlay_text(2)}</strong></p>
 </div>
 
 <div class="card">
-<h2>Previous Day</h2>
-{prev_html}
+<h2>3-Leg Parlay ({preferred})</h2>
+<p><strong>{parlay_text(3)}</strong></p>
 </div>
+
+<div class="card">
+<h2>4-Leg Parlay ({preferred})</h2>
+<p><strong>{parlay_text(4)}</strong></p>
+</div>
+
 </body>
 </html>"""
 
