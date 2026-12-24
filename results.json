@@ -1,612 +1,129 @@
 {
-  "days_run": 0,
+  "days_run": 1,
   "wins": 0,
   "losses": 0,
-  "last_date": "2026-12-24",
-  "history": [
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Wagner Seahawks -5.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "New Mexico Lobos -3.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Boise State Broncos vs New Mexico Lobos Under 163.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Wagner Seahawks -5.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "New Mexico Lobos -3.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 130.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Boise State Broncos vs New Mexico Lobos Under 163.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Marquette Golden Eagles vs Butler Bulldogs Under 146.5",
-          "proj": "TBD",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Wagner Seahawks -2.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "New Mexico Lobos -3.5",
-          "proj": "New Mexico Lobos 73, Boise State Broncos 67",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 123.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 125.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 145.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 144.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Wagner Seahawks -2.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Wagner Seahawks -3.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Robert Morris Colonials +6.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 140.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "NJIT Highlanders vs Wagner Seahawks Under 139.5",
-          "proj": "Wagner Seahawks 73, NJIT Highlanders 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 65",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 143.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 144.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Dayton Flyers -17.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Dayton Flyers -16.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Arizona St Sun Devils -21.5",
-          "proj": "Arizona St Sun Devils 78, Idaho Vandals 64",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -12.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-          "proj": "Oregon St Beavers 64, Santa Clara Broncos 74",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Boise State Broncos vs New Mexico Lobos Under 162.5",
-          "proj": "New Mexico Lobos 73, Boise State Broncos 67",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 64",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 144.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "SE Louisiana Lions vs Dayton Flyers Under 142.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Dayton Flyers -17.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Arizona St Sun Devils -21.5",
-          "proj": "Arizona St Sun Devils 78, Idaho Vandals 64",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Wagner Seahawks -11.5",
-          "proj": "Wagner Seahawks 72, NJIT Highlanders 66",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Seton Hall Pirates +7.5",
-          "proj": "Seton Hall Pirates 67, St. John's Red Storm 72",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-          "proj": "Oregon St Beavers 64, Santa Clara Broncos 74",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Boise State Broncos vs New Mexico Lobos Under 162.5",
-          "proj": "New Mexico Lobos 73, Boise State Broncos 67",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 149.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 64",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 144.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "SE Louisiana Lions vs Dayton Flyers Under 142.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-23",
-      "plays": [
-        {
-          "play": "Dayton Flyers -17.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Arizona St Sun Devils -21.5",
-          "proj": "Arizona St Sun Devils 78, Idaho Vandals 64",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "UConn Huskies -13.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Wagner Seahawks -12.5",
-          "proj": "Wagner Seahawks 72, NJIT Highlanders 66",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Seton Hall Pirates +7.5",
-          "proj": "Seton Hall Pirates 67, St. John's Red Storm 72",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-          "proj": "Oregon St Beavers 64, Santa Clara Broncos 74",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Boise State Broncos vs New Mexico Lobos Under 162.5",
-          "proj": "New Mexico Lobos 73, Boise State Broncos 67",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Ohio Bobcats vs Robert Morris Colonials Under 150.5",
-          "proj": "Robert Morris Colonials 73, Ohio Bobcats 64",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "Georgetown Hoyas vs UConn Huskies Under 144.5",
-          "proj": "UConn Huskies 77, Georgetown Hoyas 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        },
-        {
-          "play": "SE Louisiana Lions vs Dayton Flyers Under 142.5",
-          "proj": "Dayton Flyers 79, SE Louisiana Lions 58",
-          "actual": "Pending",
-          "outcome": "Pending"
-        }
-      ]
-    }
-  ],
-  "edge_stats": {},
-  "parlay_wins": 0,
-  "parlay_losses": 0,
-  "parlay_units": 0.0,
+  "units": -4.0,
+  "value_wins": 4,
+  "value_losses": 1,
+  "value_units": 11.0,
+  "ou_wins": 2,
+  "ou_losses": 3,
+  "ou_units": -7.0,
+  "parlay2_wins": 0,
+  "parlay2_losses": 1,
+  "parlay2_units": -1.0,
+  "parlay3_wins": 0,
+  "parlay3_losses": 1,
+  "parlay3_units": -1.0,
   "model_wins": 0,
   "model_losses": 0,
   "model_games": 0,
-  "model_history": [
+  "last_date": "2025-12-23",
+  "history": [
     {
-      "date": "2026-12-23",
-      "games": []
-    }
-  ],
-  "value_wins": 0,
-  "value_losses": 0,
-  "value_units": 0.0,
-  "ou_wins": 0,
-  "ou_losses": 0,
-  "ou_units": 0.0,
-  "parlay2_wins": 0,
-  "parlay2_losses": 0,
-  "parlay2_units": 0.0,
-  "parlay3_wins": 0,
-  "parlay3_losses": 0,
-  "parlay3_units": 0.0,
-  "daily_pnl": [],
-  "pending": [
-    {
-      "play": "Dayton Flyers -16.5",
-      "units": 2.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Boise State Broncos vs New Mexico Lobos Under 162.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Ohio Bobcats vs Robert Morris Colonials Under 152.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Robert Morris Colonials +17.5",
+      "play": "Santa Clara +2.5",
+      "outcome": "Win",
+      "actual": "Santa Clara 100, Oregon State 85",
       "units": 5.0,
       "category": "value",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "Santa Clara Broncos +2.5",
+      "play": "Butler +7.5",
+      "outcome": "Win",
+      "actual": "Marquette 80, Butler 77",
       "units": 5.0,
       "category": "value",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "Butler Bulldogs +8.5",
-      "units": 5.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Idaho Vandals +21.5",
-      "units": 3.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Georgetown Hoyas +24.5",
-      "units": 2.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Ohio Bobcats vs Robert Morris Colonials Under 162.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Boise State Broncos vs New Mexico Lobos Under 152.5",
-      "units": 5.0,
-      "category": "ou",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Santa Clara Broncos +2.5",
-      "units": 5.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Butler Bulldogs +7.5",
-      "units": 5.0,
-      "category": "value",
-      "date": "2026-12-23"
-    },
-    {
-      "play": "Georgetown Hoyas +27.5",
+      "play": "Georgetown +27.5",
+      "outcome": "Loss",
+      "actual": "UConn 87, Georgetown 63",
       "units": 4.0,
       "category": "value",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "Idaho Vandals +21.5",
+      "play": "Idaho +21.5",
+      "outcome": "Win",
+      "actual": "Arizona State 72, Idaho 60",
       "units": 3.0,
       "category": "value",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "Dayton Flyers -16.5",
+      "play": "Dayton -16.5",
+      "outcome": "Win",
+      "actual": "Dayton 71, SE Louisiana 54",
       "units": 2.0,
       "category": "value",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "Santa Clara Broncos vs Oregon St Beavers Under 167.5",
+      "play": "Santa Clara vs Oregon State Under 167.5",
+      "outcome": "Loss",
+      "actual": "Total 185",
       "units": 5.0,
       "category": "ou",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "Boise State Broncos vs New Mexico Lobos Over 137.5",
+      "play": "Boise State vs New Mexico Over 137.5",
+      "outcome": "Loss",
+      "actual": "Total 134",
       "units": 3.0,
       "category": "ou",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
     },
     {
-      "play": "St. John's Red Storm vs Seton Hall Pirates Over 140.5",
+      "play": "St. John's vs Seton Hall Over 140.5",
+      "outcome": "Win",
+      "actual": "Total 143",
       "units": 1.0,
       "category": "ou",
-      "date": "2026-12-23"
+      "date": "2025-12-23"
+    },
+    {
+      "play": "Georgetown vs UConn Under 142.5",
+      "outcome": "Loss",
+      "actual": "Total 150",
+      "units": 1.0,
+      "category": "ou",
+      "date": "2025-12-23"
+    },
+    {
+      "play": "Marquette vs Butler Over 145.5",
+      "outcome": "Win",
+      "actual": "Total 157",
+      "units": 1.0,
+      "category": "ou",
+      "date": "2025-12-23"
+    },
+    {
+      "play": "Butler +7.5 + Georgetown +27.5",
+      "outcome": "Loss",
+      "actual": "Butler covered, Georgetown did not",
+      "units": 1.0,
+      "category": "parlay2",
+      "date": "2025-12-23"
+    },
+    {
+      "play": "Butler +7.5 + Georgetown +27.5 + Dayton -16.5",
+      "outcome": "Loss",
+      "actual": "Georgetown leg failed",
+      "units": 1.0,
+      "category": "parlay3",
+      "date": "2025-12-23"
     }
   ],
-  "clv_log": []
+  "daily_pnl": [
+    {
+      "date": "2025-12-23",
+      "pnl": -4.0
+    }
+  ],
+  "pending": [],
+  "clv_log": [],
+  "start_bankroll": 100
 }
