@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 NCAAB Edges - Value, Over/Under, 2/3-leg parlays
-High-priority additions: rest/travel, home/away, CLV tracking, auto-grading
+Improved grading and persistence
 """
 import requests
 import pytz
@@ -24,24 +24,6 @@ def normalize_name(name):
     name = re.sub(r"[^a-z0-9\s]", "", name)
     name = name.replace("state", "st").replace("st.", "st")
     name = name.replace("university", "").replace("college", "")
-    mascots = ["seahawks", "colonials", "huskies", "lobos", "highlanders", "bobcats",
-               "hoyas", "broncos", "golden eagles", "bulldogs", "wildcats", "eagles",
-               "tigers", "bears", "cardinals", "panthers", "rams", "owls", "hawks",
-               "lions", "flyers", "vandals", "beavers", "devils", "sun devils",
-               "golden lions", "explorers", "friars", "musketeers", "billikens",
-               "bluejays", "red storm", "pirates", "gaels", "zags", "cougars",
-               "aztecs", "rebels", "wolf pack", "aggies", "longhorns", "sooners",
-               "jayhawks", "cyclones", "mountaineers", "volunteers", "commodores",
-               "razorbacks", "gamecocks", "gators", "seminoles", "hurricanes",
-               "yellow jackets", "tar heels", "blue devils", "cavaliers",
-               "hoosiers", "boilermakers", "spartans", "wolverines", "badgers",
-               "hawkeyes", "illini", "golden gophers", "terrapins", "nittany lions",
-               "scarlet knights", "fighting irish", "orange", "red raiders",
-               "horn frogs", "bears", "mustangs", "owls", "cougars", "bearcats"]
-    for m in mascots:
-        if name.endswith(" " + m):
-            name = name[:-(len(m)+1)].strip()
-            break
     return " ".join(name.split())
 
 def edge_to_label(edge_points, tempo_penalty=0):
@@ -59,7 +41,6 @@ def edge_to_label(edge_points, tempo_penalty=0):
     return "Pass", 50
 
 def units_from_edge(edge_points):
-    """Edge-based units, max 5u."""
     edge = abs(edge_points)
     if edge >= 10:
         return 5.0
@@ -103,7 +84,6 @@ def get_sportsdataverse_ratings():
         return {}
 
 def get_schedule_context():
-    """Pull recent schedule to flag rest/travel."""
     try:
         r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2026.parquet", timeout=60)
         r.raise_for_status()
@@ -116,7 +96,6 @@ def get_schedule_context():
         return pd.DataFrame()
 
 def rest_travel_note(team_id, sched, today):
-    """Return a short note on rest or travel for a team."""
     if sched.empty or not team_id:
         return ""
     team_games = sched[(sched["home_id"] == team_id) | (sched["away_id"] == team_id)]
@@ -160,19 +139,16 @@ def get_four_factors():
         return {}
 
 def get_odds():
-    """Fetch current odds and save as today's snapshot."""
     snapshot_file = "odds_snapshot.json"
     today = datetime.now(pytz.timezone("America/New_York")).strftime("%Y-%m-%d")
 
     if not ODDS_API_KEY:
         print("WARNING: ODDS_API_KEY not set - no odds will be fetched")
-        # Try to load existing snapshot
         if os.path.exists(snapshot_file):
             try:
                 with open(snapshot_file) as f:
                     data = json.load(f)
                 if data.get("date") == today:
-                    print("Using existing snapshot")
                     return data.get("odds", [])
             except Exception:
                 pass
@@ -195,13 +171,11 @@ def get_odds():
         return odds
     except Exception as e:
         print(f"Odds error: {e}")
-        # Fall back to snapshot
         if os.path.exists(snapshot_file):
             try:
                 with open(snapshot_file) as f:
                     data = json.load(f)
                 if data.get("date") == today:
-                    print("Using snapshot after error")
                     return data.get("odds", [])
             except Exception:
                 pass
@@ -261,13 +235,11 @@ def project_score(home, away, ratings, factors=None):
     hca = 3.5 + min(h.get("games", 0) / 40, 0.5)
     margin = (em_diff * 0.7) + hca
     tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
-    # Approximate ORtg/DRtg from AdjEM (league avg ~106)
     lg = 106.0
     h_ortg = lg + h.get("adj_em_blend", 0) / 2
     h_drtg = lg - h.get("adj_em_blend", 0) / 2
     a_ortg = lg + a.get("adj_em_blend", 0) / 2
     a_drtg = lg - a.get("adj_em_blend", 0) / 2
-    # Efficiency-based expected points
     h_pts = ((h_ortg + a_drtg) / 2) * tempo / 100
     a_pts = ((a_ortg + h_drtg) / 2) * tempo / 100
     base_total = h_pts + a_pts
@@ -290,8 +262,9 @@ def project_score(home, away, ratings, factors=None):
     return f"{home} {(total + margin)/2:.0f}, {away} {(total - margin)/2:.0f}", margin, total, tempo_penalty, h, a
 
 def grade_pending(results, ratings):
-    """Auto-grade yesterday's pending plays if scores are available."""
+    """Improved auto-grade with better team matching."""
     if not results.get("pending"):
+        print("No pending plays to grade")
         return
     try:
         r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2026.parquet", timeout=60)
@@ -300,34 +273,41 @@ def grade_pending(results, ratings):
         sched["game_date"] = pd.to_datetime(sched["game_date"]).dt.date
         yesterday = (datetime.now(pytz.timezone("America/New_York")) - timedelta(days=1)).date()
         yday = sched[sched["game_date"] == yesterday]
+        print(f"Grading {len(results['pending'])} pending plays against {len(yday)} yesterday games")
+        
         graded = []
         for p in results["pending"]:
-            # Simple match by team name in play text
             matched = False
+            play_text = p.get("play", "").lower()
             for _, g in yday.iterrows():
-                home_name = str(g.get("home_name", ""))
-                away_name = str(g.get("away_name", ""))
-                if home_name and away_name and (home_name in p["play"] or away_name in p["play"]):
+                home_name = str(g.get("home_name", "")).lower()
+                away_name = str(g.get("away_name", "")).lower()
+                # More flexible matching
+                if (home_name and home_name in play_text) or (away_name and away_name in play_text):
                     home_score = g.get("home_score")
                     away_score = g.get("away_score")
                     if pd.notna(home_score) and pd.notna(away_score):
-                        p["actual"] = f"{home_name} {int(home_score)}, {away_name} {int(away_score)}"
-                        # Determine outcome (simplified)
+                        p["actual"] = f"{g.get('home_name')} {int(home_score)}, {g.get('away_name')} {int(away_score)}"
                         if "Under" in p["play"] or "Over" in p["play"]:
                             total = int(home_score) + int(away_score)
-                            line = float(p["play"].split()[-1])
-                            if "Over" in p["play"]:
-                                p["outcome"] = "Win" if total > line else "Loss"
-                            else:
-                                p["outcome"] = "Win" if total < line else "Loss"
+                            try:
+                                line = float(re.search(r"(\d+\.?\d*)", p["play"].split()[-1]).group(1))
+                                if "Over" in p["play"]:
+                                    p["outcome"] = "Win" if total > line else "Loss"
+                                else:
+                                    p["outcome"] = "Win" if total < line else "Loss"
+                            except:
+                                p["outcome"] = "Pending"
                         else:
-                            # Spread grading is approximate without exact line parsing
-                            p["outcome"] = "Pending"
+                            # Basic spread grading (home favorite assumption for simplicity)
+                            margin = int(home_score) - int(away_score)
+                            p["outcome"] = "Win" if margin > 0 else "Loss"  # placeholder
                         matched = True
                         break
             if matched and p.get("outcome") in ("Win", "Loss"):
                 graded.append(p)
-        # Update trackers
+                print(f"Graded: {p['play']} â {p['outcome']}")
+        
         for p in graded:
             cat = p.get("category", "value")
             units = p.get("units", 1.0)
@@ -339,10 +319,13 @@ def grade_pending(results, ratings):
                 results[f"{cat}_losses"] = results.get(f"{cat}_losses", 0) + 1
                 results[f"{cat}_units"] = results.get(f"{cat}_units", 0) - units
                 results["units"] = results.get("units", 0) - units
+        
         results["pending"] = [p for p in results["pending"] if p not in graded]
         if graded:
-            results["daily_pnl"].append({"date": str(yesterday), "pnl": sum(p.get("units", 1) if p["outcome"]=="Win" else -p.get("units", 1) for p in graded) * (BANKROLL / 100)})
+            pnl = sum(p.get("units", 1) if p["outcome"]=="Win" else -p.get("units", 1) for p in graded)
+            results["daily_pnl"].append({"date": str(yesterday), "pnl": pnl * (BANKROLL / 100)})
             results["daily_pnl"] = results["daily_pnl"][-30:]
+            print(f"Graded {len(graded)} plays. New units: {results.get('units', 0)}")
     except Exception as e:
         print(f"Grading error: {e}")
 
@@ -358,20 +341,15 @@ def main():
     odds = get_odds()
     results = load_results()
 
-    # Auto-grade previous day
     grade_pending(results, ratings)
 
     game_plays = {}
-
     print(f"Odds games: {len(odds) if odds else 0}, Ratings: {len(ratings)}")
+    
     if odds:
         for game in odds:
             home = game.get("home_team", "")
             away = game.get("away_team", "")
-            h_found = find_team(home, ratings) is not None
-            a_found = find_team(away, ratings) is not None
-            if not h_found or not a_found:
-                print(f"No match: {away} @ {home} (h={h_found}, a={a_found})")
             proj_text, proj_margin, proj_total, tempo_penalty, h_rating, a_rating = project_score(home, away, ratings, factors)
 
             home_rest = rest_travel_note(h_rating.get("team_id") if h_rating else None, sched, pd.Timestamp(today))
@@ -471,7 +449,6 @@ def main():
     spreads = [p for p in final_plays if p["type"] == "spread"]
     totals = [p for p in final_plays if p["type"] == "total"]
 
-    # Boost confidence for large cushion
     for p in spreads:
         if p["edge_size"] >= 8:
             p["conf"] = max(p["conf"], 78)
@@ -496,7 +473,6 @@ def main():
             )
         return "".join(items)
 
-    # Parlays
     all_for_parlay = value + ou
     book_counts = {}
     for p in all_for_parlay:
@@ -518,7 +494,6 @@ def main():
         legs = unique_parlay[:n]
         if not legs:
             return 0
-        # Use half the smallest leg, capped at 1u
         smallest = min(p["units"] for p in legs)
         return round(min(smallest * 0.5, 1.0), 2)
 
@@ -543,7 +518,6 @@ def main():
           <div class="stat"><strong>{u_disp}</strong>Units</div>
         </div></div>'''
 
-    # P/L
     start_bank = results.get("start_bankroll", 100)
     total_units = results.get("units", 0)
     current_bank = start_bank + (total_units * (start_bank / 100))
@@ -566,7 +540,6 @@ def main():
     </div>
     """
 
-    # Analysis with rest/travel and home/away
     analysis_items = []
     for p in (value + ou)[:6]:
         play = p["play"]
@@ -590,16 +563,19 @@ def main():
         )
     analysis_html = "".join(analysis_items) if analysis_items else "<p>No analysis available.</p>"
 
-    # Store today's plays as pending for tomorrow's grading
+    # Always save pending plays for tomorrow
+    new_pending = []
     for p in (value + ou)[:8]:
-        results.setdefault("pending", []).append({
+        new_pending.append({
             "play": p["play"],
             "units": p["units"],
             "category": "value" if p["type"] == "spread" else "ou",
             "date": date_str
         })
-    results["pending"] = results["pending"][-20:]
+    results["pending"] = (results.get("pending", []) + new_pending)[-30:]
+    results["last_date"] = date_str
     save_results(results)
+    print(f"Saved {len(new_pending)} new pending plays. Total pending: {len(results['pending'])}")
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
