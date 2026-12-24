@@ -192,6 +192,7 @@ def load_results():
                 data.setdefault(key, 0 if "units" not in key else 0.0)
             data.setdefault("daily_pnl", [])
             data.setdefault("pending", [])
+            data.setdefault("history", [])
             data.setdefault("clv_log", [])
             return data
     return {
@@ -321,7 +322,18 @@ def grade_pending(results, ratings):
                 results["units"] = results.get("units", 0) - units
         
         results["pending"] = [p for p in results["pending"] if p not in graded]
+        # Archive graded plays for historical tracking
         if graded:
+            for p in graded:
+                results.setdefault("history", []).append({
+                    "play": p["play"],
+                    "outcome": p.get("outcome"),
+                    "actual": p.get("actual", ""),
+                    "units": p.get("units", 1.0),
+                    "category": p.get("category", "value"),
+                    "date": p.get("date", str(yesterday))
+                })
+            results["history"] = results["history"][-100:]  # Keep last 100 graded plays
             pnl = sum(p.get("units", 1) if p["outcome"]=="Win" else -p.get("units", 1) for p in graded)
             results["daily_pnl"].append({"date": str(yesterday), "pnl": pnl * (BANKROLL / 100)})
             results["daily_pnl"] = results["daily_pnl"][-30:]
