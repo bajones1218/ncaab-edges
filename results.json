@@ -1,14 +1,14 @@
 {
   "days_run": 1,
-  "wins": 0,
-  "losses": 0,
-  "units": -4.0,
+  "wins": 6,
+  "losses": 6,
+  "units": 0.47,
   "value_wins": 4,
   "value_losses": 1,
-  "value_units": 11.0,
+  "value_units": 9.65,
   "ou_wins": 2,
   "ou_losses": 3,
-  "ou_units": -7.0,
+  "ou_units": -7.18,
   "parlay2_wins": 0,
   "parlay2_losses": 1,
   "parlay2_units": -1.0,
@@ -26,7 +26,9 @@
       "actual": "Santa Clara 100, Oregon State 85",
       "units": 5.0,
       "category": "value",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": 4.55
     },
     {
       "play": "Butler +7.5",
@@ -34,7 +36,9 @@
       "actual": "Marquette 80, Butler 77",
       "units": 5.0,
       "category": "value",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": 4.55
     },
     {
       "play": "Georgetown +27.5",
@@ -42,7 +46,9 @@
       "actual": "UConn 87, Georgetown 63",
       "units": 4.0,
       "category": "value",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": -4.0
     },
     {
       "play": "Idaho +21.5",
@@ -50,7 +56,9 @@
       "actual": "Arizona State 72, Idaho 60",
       "units": 3.0,
       "category": "value",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": 2.73
     },
     {
       "play": "Dayton -16.5",
@@ -58,7 +66,9 @@
       "actual": "Dayton 71, SE Louisiana 54",
       "units": 2.0,
       "category": "value",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": 1.82
     },
     {
       "play": "Santa Clara vs Oregon State Under 167.5",
@@ -66,7 +76,9 @@
       "actual": "Total 185",
       "units": 5.0,
       "category": "ou",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": -5.0
     },
     {
       "play": "Boise State vs New Mexico Over 137.5",
@@ -74,7 +86,9 @@
       "actual": "Total 134",
       "units": 3.0,
       "category": "ou",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": -3.0
     },
     {
       "play": "St. John's vs Seton Hall Over 140.5",
@@ -82,7 +96,9 @@
       "actual": "Total 143",
       "units": 1.0,
       "category": "ou",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": 0.91
     },
     {
       "play": "Georgetown vs UConn Under 142.5",
@@ -90,7 +106,9 @@
       "actual": "Total 150",
       "units": 1.0,
       "category": "ou",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": -1.0
     },
     {
       "play": "Marquette vs Butler Over 145.5",
@@ -98,7 +116,9 @@
       "actual": "Total 157",
       "units": 1.0,
       "category": "ou",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": 0.91
     },
     {
       "play": "Butler +7.5 + Georgetown +27.5",
@@ -106,7 +126,9 @@
       "actual": "Butler covered, Georgetown did not",
       "units": 1.0,
       "category": "parlay2",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": -1.0
     },
     {
       "play": "Butler +7.5 + Georgetown +27.5 + Dayton -16.5",
@@ -114,15 +136,18 @@
       "actual": "Georgetown leg failed",
       "units": 1.0,
       "category": "parlay3",
-      "date": "2025-12-23"
+      "date": "2025-12-23",
+      "odds": -110,
+      "profit": -1.0
     }
   ],
   "daily_pnl": [
     {
       "date": "2025-12-23",
-      "pnl": -4.0
+      "pnl": 0.47
     }
   ],
   "clv_log": [],
-  "start_bankroll": 100
+  "start_bankroll": 100,
+  "pending": []
 }
