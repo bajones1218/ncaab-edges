@@ -3,7 +3,7 @@ name: Update NCAAB Edges
 on:
   schedule:
     # 7:00 AM EST = 12:00 UTC
-    - cron: '05 18 * * *'
+    - cron: '53 18 * * *'
   workflow_dispatch:
 
 jobs:
