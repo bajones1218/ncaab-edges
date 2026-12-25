@@ -360,6 +360,16 @@ def main():
     
     if odds:
         for game in odds:
+            # Only process games that start today (Eastern time)
+            commence = game.get("commence_time", "")
+            if commence:
+                try:
+                    game_time = datetime.fromisoformat(commence.replace("Z", "+00:00")).astimezone(pytz.timezone("America/New_York"))
+                    if game_time.date() != today:
+                        continue
+                except Exception:
+                    pass
+
             home = game.get("home_team", "")
             away = game.get("away_team", "")
             proj_text, proj_margin, proj_total, tempo_penalty, h_rating, a_rating = project_score(home, away, ratings, factors)
