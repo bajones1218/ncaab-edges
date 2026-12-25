@@ -312,10 +312,13 @@ def grade_pending(results, ratings):
         for p in graded:
             cat = p.get("category", "value")
             units = p.get("units", 1.0)
+            odds = p.get("odds", -110)
+            decimal = 1 + odds / 100 if odds > 0 else 1 + 100 / abs(odds)
             if p["outcome"] == "Win":
+                profit = units * (decimal - 1)
                 results[f"{cat}_wins"] = results.get(f"{cat}_wins", 0) + 1
-                results[f"{cat}_units"] = results.get(f"{cat}_units", 0) + units
-                results["units"] = results.get("units", 0) + units
+                results[f"{cat}_units"] = results.get(f"{cat}_units", 0) + profit
+                results["units"] = results.get("units", 0) + profit
             else:
                 results[f"{cat}_losses"] = results.get(f"{cat}_losses", 0) + 1
                 results[f"{cat}_units"] = results.get(f"{cat}_units", 0) - units
@@ -330,6 +333,7 @@ def grade_pending(results, ratings):
                     "outcome": p.get("outcome"),
                     "actual": p.get("actual", ""),
                     "units": p.get("units", 1.0),
+                    "odds": p.get("odds", -110),
                     "category": p.get("category", "value"),
                     "date": p.get("date", str(yesterday))
                 })
@@ -537,7 +541,7 @@ def main():
           <div class="stat"><strong>{wins}</strong>Wins</div>
           <div class="stat"><strong>{losses}</strong>Losses</div>
           <div class="stat"><strong>{acc:.1f}%</strong>Accuracy</div>
-          <div class="stat"><strong>{u_disp}</strong>Units</div>
+          <div class="stat"><strong>{u_disp}</strong>True P/L Units</div>
         </div></div>'''
 
     start_bank = results.get("start_bankroll", 100)
@@ -558,7 +562,7 @@ def main():
       <div class="stat"><strong>${month_pnl:+.0f}</strong>1 Month</div>
       <div class="stat"><strong>${ytd_pnl:+.0f}</strong>YTD</div>
     </div>
-    <p style="font-size:12px;color:#aaa;margin-top:6px;">Based on tracked units. Auto-graded daily.</p>
+    <p style="font-size:12px;color:#aaa;margin-top:6px;">Based on true odds-based profit/loss. Auto-graded daily.</p>
     </div>
     """
 
@@ -585,12 +589,13 @@ def main():
         )
     analysis_html = "".join(analysis_items) if analysis_items else "<p>No analysis available.</p>"
 
-    # Always save pending plays for tomorrow
+    # Always save pending plays for tomorrow (include odds)
     new_pending = []
     for p in (value + ou)[:8]:
         new_pending.append({
             "play": p["play"],
             "units": p["units"],
+            "odds": p.get("odds", -110),
             "category": "value" if p["type"] == "spread" else "ou",
             "date": date_str
         })
