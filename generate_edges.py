@@ -467,23 +467,58 @@ def main():
     total_units = results.get("units", 0)
     current_bank = start_bank + (total_units * (start_bank / 100))
 
+    def tracker_html(title, wins, losses, units):
+        total = wins + losses
+        acc = (wins / total * 100) if total > 0 else 0
+        u_disp = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
+        return f'''<div class="card"><h2>{title}</h2><div class="stats">
+          <div class="stat"><strong>{wins}</strong>Wins</div>
+          <div class="stat"><strong>{losses}</strong>Losses</div>
+          <div class="stat"><strong>{acc:.1f}%</strong>Accuracy</div>
+          <div class="stat"><strong>{u_disp}</strong>True P/L Units</div>
+        </div></div>'''
+
+    start_bank = results.get("start_bankroll", 100)
+    total_units = results.get("units", 0)
+    current_bank = start_bank + (total_units * (start_bank / 100))
+    pnl = current_bank - start_bank
+
     html = f'''<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NCAAB Edges</title>
 <style>
-body {{ font-family: -apple-system, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 16px; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 16px; line-height: 1.5; }}
 .card {{ background: #1e1e1e; border-radius: 12px; padding: 16px; margin-bottom: 16px; }}
-h2 {{ margin-top: 0; color: #90caf9; }}
-ul {{ padding-left: 20px; }}
+h1, h2 {{ margin-top: 0; color: #90caf9; }}
+ul {{ padding-left: 20px; margin: 8px 0; }}
 li {{ margin-bottom: 12px; }}
+.stats {{ display: flex; justify-content: space-between; text-align: center; }}
+.stat {{ flex: 1; }}
+.stat strong {{ display: block; font-size: 1.3em; }}
+.positive {{ color: #81c784; }}
+.negative {{ color: #e57373; }}
 </style></head>
 <body>
-<div class="card"><h2>Updated {date_str} {time_str}</h2>
-<p>Bankroll: ${current_bank:.0f} | Units: {total_units:+.1f}</p></div>
-<div class="card"><h2>Top 5 Value Plays (ML Model)</h2>
+<div class="card">
+  <h1>Updated {date_str} {time_str}</h1>
+  <p>Bankroll: <strong>${current_bank:.0f}</strong> | Units: <strong>{total_units:+.1f}</strong></p>
+  <p>Starting: ${start_bank} | P/L: <span class="{"positive" if pnl >= 0 else "negative"}">{pnl:+.1f}</span></p>
+</div>
+
+<div class="card"><h2>Top 5 Value Plays ({'ML Model' if use_ml else 'Rule-Based'})</h2>
 <ul>{make_list(value, detected_games)}</ul></div>
-<div class="card"><h2>Top 5 Over/Under (ML Model)</h2>
+
+<div class="card"><h2>Top 5 Over/Under ({'ML Model' if use_ml else 'Rule-Based'})</h2>
 <ul>{make_list(ou, detected_games)}</ul></div>
+
+{tracker_html("Value Plays Tracker", results.get("value_wins", 0), results.get("value_losses", 0), results.get("value_units", 0))}
+{tracker_html("Over/Under Tracker", results.get("ou_wins", 0), results.get("ou_losses", 0), results.get("ou_units", 0))}
+{tracker_html("2-Leg Parlay Tracker", results.get("parlay2_wins", 0), results.get("parlay2_losses", 0), results.get("parlay2_units", 0))}
+{tracker_html("3-Leg Parlay Tracker", results.get("parlay3_wins", 0), results.get("parlay3_losses", 0), results.get("parlay3_units", 0))}
+
+<div class="card"><h2>Notes</h2>
+<p style="font-size:13px;color:#aaa;">Using {'ML model' if use_ml else 'rule-based logic'} ({len(training.get('spreads', []))} spread samples). True P/L based on actual odds.</p>
+</div>
 </body></html>'''
 
     with open("index.html", "w") as f:
