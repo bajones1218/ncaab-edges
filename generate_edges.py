@@ -8,6 +8,7 @@ import pytz
 import pandas as pd
 import numpy as np
 from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.preprocessing import StandardScaler
 import pickle
 
@@ -173,34 +174,57 @@ def build_features(home, away, ratings, factors, spread_line=None, total_line=No
     return features
 
 def train_models(training):
-    models = {}
-    scalers = {}
+    models = {"spread": {}, "total": {}}
+    scalers = {"spread": None, "total": None}
     
-    # Spread model
+    # Spread models
     if len(training["spreads"]) >= 20:
         X = np.array([d["features"] for d in training["spreads"]])
         y = np.array([d["cover"] for d in training["spreads"]])
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
-        model = LogisticRegression(max_iter=1000)
-        model.fit(X_scaled, y)
-        models["spread"] = model
         scalers["spread"] = scaler
-        print(f"Trained spread model on {len(y)} samples")
+        
+        # Logistic Regression
+        lr = LogisticRegression(max_iter=1000)
+        lr.fit(X_scaled, y)
+        models["spread"]["logistic"] = lr
+        
+        # Gradient Boosting
+        gb = GradientBoostingClassifier(n_estimators=50, max_depth=3, random_state=42)
+        gb.fit(X_scaled, y)
+        models["spread"]["gradient_boost"] = gb
+        
+        print(f"Trained spread models on {len(y)} samples")
     
-    # Total model
+    # Total models
     if len(training["totals"]) >= 20:
         X = np.array([d["features"] for d in training["totals"]])
         y = np.array([d["over"] for d in training["totals"]])
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
-        model = LogisticRegression(max_iter=1000)
-        model.fit(X_scaled, y)
-        models["total"] = model
         scalers["total"] = scaler
-        print(f"Trained total model on {len(y)} samples")
+        
+        lr = LogisticRegression(max_iter=1000)
+        lr.fit(X_scaled, y)
+        models["total"]["logistic"] = lr
+        
+        gb = GradientBoostingClassifier(n_estimators=50, max_depth=3, random_state=42)
+        gb.fit(X_scaled, y)
+        models["total"]["gradient_boost"] = gb
+        
+        print(f"Trained total models on {len(y)} samples")
     
     return models, scalers
+
+def select_best_model(models, recent_results, model_type):
+    """Select the model with best recent performance. For now returns logistic as default."""
+    if not models.get(model_type):
+        return None, "none"
+    # Simple selection: prefer logistic until we have performance tracking
+    if "logistic" in models[model_type]:
+        return models[model_type]["logistic"], "logistic"
+    return list(models[model_type].values())[0], list(models[model_type].keys())[0]
 
 def predict_prob(features, model, scaler):
     if model is None or scaler is None or features is None:
@@ -329,8 +353,10 @@ def main():
 
     print(f"Odds games: {len(odds) if odds else 0}")
 
-    use_ml = "spread" in models and len(training["spreads"]) >= 20
-    print(f"Using ML model: {use_ml} (spread samples: {len(training['spreads'])})")
+    use_ml = len(training["spreads"]) >= 20 and models.get("spread")
+    spread_model, spread_model_name = select_best_model(models, [], "spread")
+    total_model, total_model_name = select_best_model(models, [], "total")
+    print(f"Using ML: {use_ml} | Spread model: {spread_model_name} | Total model: {total_model_name}")
 
     if odds:
         for game in odds:
@@ -356,7 +382,8 @@ def main():
                         for o in market["outcomes"]:
                             team = o["name"]
                             line = o.get("point", 0)
-                            if use_ml:
+                            if use_ml and spread_model is not None:
+                                prob = predict_prob(features, spread_model, scalers["spread"])
                                 prob = predict_prob(features, models["spread"], scalers["spread"])
                                 implied = abs(o.get("price", -110)) / (abs(o.get("price", -110)) + 100) if o.get("price", -110) < 0 else 100 / (o.get("price", -110) + 100)
                                 edge = prob - implied
@@ -396,7 +423,7 @@ def main():
                                 continue
                             line = o.get("point", 0)
                             side = o["name"]
-                            if use_ml and "total" in models:
+                            if use_ml and total_model is not None:
                                 prob = predict_prob(features, models["total"], scalers["total"])
                                 if side == "Under":
                                     prob = 1 - prob
@@ -533,8 +560,10 @@ li {{ margin-bottom: 10px; }}
 {tracker_html("2-Leg Parlay", results.get("parlay2_wins", 0), results.get("parlay2_losses", 0), results.get("parlay2_units", 0))}
 {tracker_html("3-Leg Parlay", results.get("parlay3_wins", 0), results.get("parlay3_losses", 0), results.get("parlay3_units", 0))}
 
-<div class="card"><h2>Model Status</h2>
-<p class="subtitle">Currently using {'the ML model' if use_ml else 'rule-based logic'} with {len(training.get('spreads', []))} graded spread samples. True P/L calculated from actual odds.</p>
+<div class="card"><h2>Model Updates</h2>
+<p class="subtitle">Spread model: <strong>{spread_model_name}</strong> | Total model: <strong>{total_model_name}</strong></p>
+<p class="subtitle">Training samples â Spreads: {len(training.get('spreads', []))} | Totals: {len(training.get('totals', []))}</p>
+<p class="subtitle">Currently using {'ML models' if use_ml else 'rule-based logic'}.</p>
 </div>
 </body></html>'''
 <p style="font-size:13px;color:#aaa;">Using {'ML model' if use_ml else 'rule-based logic'} ({len(training.get('spreads', []))} spread samples). True P/L based on actual odds.</p>
