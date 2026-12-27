@@ -566,9 +566,6 @@ li {{ margin-bottom: 10px; }}
 <p class="subtitle">Currently using {'ML models' if use_ml else 'rule-based logic'}.</p>
 </div>
 </body></html>'''
-<p style="font-size:13px;color:#aaa;">Using {'ML model' if use_ml else 'rule-based logic'} ({len(training.get('spreads', []))} spread samples). True P/L based on actual odds.</p>
-</div>
-</body></html>'''
 
     with open("index.html", "w") as f:
         f.write(html)
