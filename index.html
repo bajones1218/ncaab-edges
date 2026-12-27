@@ -2,17 +2,56 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NCAAB Edges</title>
 <style>
-body { font-family: -apple-system, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 16px; }
+body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 16px; line-height: 1.5; }
 .card { background: #1e1e1e; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-h2 { margin-top: 0; color: #90caf9; }
-ul { padding-left: 20px; }
+h1, h2 { margin-top: 0; color: #90caf9; }
+ul { padding-left: 20px; margin: 8px 0; }
 li { margin-bottom: 12px; }
+.stats { display: flex; justify-content: space-between; text-align: center; }
+.stat { flex: 1; }
+.stat strong { display: block; font-size: 1.3em; }
+.positive { color: #81c784; }
+.negative { color: #e57373; }
 </style></head>
 <body>
-<div class="card"><h2>Updated 2026-12-27 02:28 AM EST</h2>
-<p>Bankroll: $100 | Units: +0.5</p></div>
-<div class="card"><h2>Top 5 Value Plays (ML Model)</h2>
+<div class="card">
+  <h1>Updated 2026-12-27 02:38 AM EST</h1>
+  <p>Bankroll: <strong>$100</strong> | Units: <strong>+0.5</strong></p>
+  <p>Starting: $100 | P/L: <span class="positive">+0.5</span></p>
+</div>
+
+<div class="card"><h2>Top 5 Value Plays (Rule-Based)</h2>
 <ul><li>No games scheduled today</li></ul></div>
-<div class="card"><h2>Top 5 Over/Under (ML Model)</h2>
+
+<div class="card"><h2>Top 5 Over/Under (Rule-Based)</h2>
 <ul><li>No games scheduled today</li></ul></div>
+
+<div class="card"><h2>Value Plays Tracker</h2><div class="stats">
+          <div class="stat"><strong>4</strong>Wins</div>
+          <div class="stat"><strong>1</strong>Losses</div>
+          <div class="stat"><strong>80.0%</strong>Accuracy</div>
+          <div class="stat"><strong>+9.7</strong>True P/L Units</div>
+        </div></div>
+<div class="card"><h2>Over/Under Tracker</h2><div class="stats">
+          <div class="stat"><strong>2</strong>Wins</div>
+          <div class="stat"><strong>3</strong>Losses</div>
+          <div class="stat"><strong>40.0%</strong>Accuracy</div>
+          <div class="stat"><strong>-7.2</strong>True P/L Units</div>
+        </div></div>
+<div class="card"><h2>2-Leg Parlay Tracker</h2><div class="stats">
+          <div class="stat"><strong>0</strong>Wins</div>
+          <div class="stat"><strong>1</strong>Losses</div>
+          <div class="stat"><strong>0.0%</strong>Accuracy</div>
+          <div class="stat"><strong>-1.0</strong>True P/L Units</div>
+        </div></div>
+<div class="card"><h2>3-Leg Parlay Tracker</h2><div class="stats">
+          <div class="stat"><strong>0</strong>Wins</div>
+          <div class="stat"><strong>1</strong>Losses</div>
+          <div class="stat"><strong>0.0%</strong>Accuracy</div>
+          <div class="stat"><strong>-1.0</strong>True P/L Units</div>
+        </div></div>
+
+<div class="card"><h2>Notes</h2>
+<p style="font-size:13px;color:#aaa;">Using rule-based logic (0 spread samples). True P/L based on actual odds.</p>
+</div>
 </body></html>
