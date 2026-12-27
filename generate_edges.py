@@ -262,63 +262,6 @@ def project_score(home, away, ratings, factors=None):
     tempo_penalty = 1.0 if tempo_diff > 6 else 0.0
     return f"{home} {(total + margin)/2:.0f}, {away} {(total - margin)/2:.0f}", margin, total, tempo_penalty, h, a
 
-
-def migrate_results_to_true_odds(results):
-    """One-time migration: recalculate true odds-based P/L from history.
-    Assumes -110 for any entry missing odds. Rewrites category units,
-    overall units, and daily_pnl so past results become odds-based.
-    """
-    if not results.get("history"):
-        return results
-
-    # Reset counters we will rebuild
-    for cat in ("value", "ou", "parlay2", "parlay3"):
-        results[f"{cat}_wins"] = 0
-        results[f"{cat}_losses"] = 0
-        results[f"{cat}_units"] = 0.0
-    results["units"] = 0.0
-    results["wins"] = 0
-    results["losses"] = 0
-
-    daily = {}  # date -> true pnl units
-
-    for h in results["history"]:
-        units = float(h.get("units", 1.0))
-        odds = h.get("odds", -110)
-        if odds is None:
-            odds = -110
-        h["odds"] = odds  # ensure stored
-        decimal = 1 + odds / 100 if odds > 0 else 1 + 100 / abs(odds)
-
-        if h.get("outcome") == "Win":
-            profit = round(units * (decimal - 1), 2)
-            results["wins"] += 1
-        else:
-            profit = round(-units, 2)
-            results["losses"] += 1
-
-        h["profit"] = profit
-        cat = h.get("category", "value")
-        if h.get("outcome") == "Win":
-            results[f"{cat}_wins"] = results.get(f"{cat}_wins", 0) + 1
-        else:
-            results[f"{cat}_losses"] = results.get(f"{cat}_losses", 0) + 1
-        results[f"{cat}_units"] = round(results.get(f"{cat}_units", 0) + profit, 2)
-        results["units"] = round(results.get("units", 0) + profit, 2)
-
-        date = h.get("date", "unknown")
-        daily[date] = round(daily.get(date, 0) + profit, 2)
-
-    # Rebuild daily_pnl from the recalculated true profits
-    results["daily_pnl"] = [
-        {"date": d, "pnl": round(pnl * (results.get("start_bankroll", 100) / 100.0), 2)}
-        for d, pnl in sorted(daily.items())
-    ][-30:]
-
-    print(f"Migrated {len(results['history'])} history entries to true odds-based P/L. "
-          f"Overall true units: {results['units']}")
-    return results
-
 def grade_pending(results, ratings):
     """Improved auto-grade with better team matching."""
     if not results.get("pending"):
@@ -364,7 +307,7 @@ def grade_pending(results, ratings):
                         break
             if matched and p.get("outcome") in ("Win", "Loss"):
                 graded.append(p)
-                print(f"Graded: {p['play']} Ã¢ÂÂ {p['outcome']}")
+                print(f"Graded: {p['play']} â {p['outcome']}")
         
         for p in graded:
             cat = p.get("category", "value")
@@ -372,16 +315,14 @@ def grade_pending(results, ratings):
             odds = p.get("odds", -110)
             decimal = 1 + odds / 100 if odds > 0 else 1 + 100 / abs(odds)
             if p["outcome"] == "Win":
-                profit = round(units * (decimal - 1), 2)
+                profit = units * (decimal - 1)
                 results[f"{cat}_wins"] = results.get(f"{cat}_wins", 0) + 1
-                results[f"{cat}_units"] = round(results.get(f"{cat}_units", 0) + profit, 2)
-                results["units"] = round(results.get("units", 0) + profit, 2)
+                results[f"{cat}_units"] = results.get(f"{cat}_units", 0) + profit
+                results["units"] = results.get("units", 0) + profit
             else:
-                profit = round(-units, 2)
                 results[f"{cat}_losses"] = results.get(f"{cat}_losses", 0) + 1
-                results[f"{cat}_units"] = round(results.get(f"{cat}_units", 0) + profit, 2)
-                results["units"] = round(results.get("units", 0) + profit, 2)
-            p["profit"] = profit  # store for history
+                results[f"{cat}_units"] = results.get(f"{cat}_units", 0) - units
+                results["units"] = results.get("units", 0) - units
         
         results["pending"] = [p for p in results["pending"] if p not in graded]
         # Archive graded plays for historical tracking
@@ -393,16 +334,14 @@ def grade_pending(results, ratings):
                     "actual": p.get("actual", ""),
                     "units": p.get("units", 1.0),
                     "odds": p.get("odds", -110),
-                    "profit": p.get("profit", 0),
                     "category": p.get("category", "value"),
                     "date": p.get("date", str(yesterday))
                 })
             results["history"] = results["history"][-100:]  # Keep last 100 graded plays
-            # True odds-based daily P/L in dollars ($1 per unit at $100 bankroll)
-            true_pnl = sum(p.get("profit", 0) for p in graded)
-            results["daily_pnl"].append({"date": str(yesterday), "pnl": round(true_pnl * (BANKROLL / 100), 2)})
+            pnl = sum(p.get("units", 1) if p["outcome"]=="Win" else -p.get("units", 1) for p in graded)
+            results["daily_pnl"].append({"date": str(yesterday), "pnl": pnl * (BANKROLL / 100)})
             results["daily_pnl"] = results["daily_pnl"][-30:]
-            print(f"Graded {len(graded)} plays. New true units: {results.get('units', 0)}")
+            print(f"Graded {len(graded)} plays. New units: {results.get('units', 0)}")
     except Exception as e:
         print(f"Grading error: {e}")
 
@@ -417,11 +356,11 @@ def main():
     sched = get_schedule_context()
     odds = get_odds()
     results = load_results()
-    results = migrate_results_to_true_odds(results)  # fix past results to true odds
 
     grade_pending(results, ratings)
 
     game_plays = {}
+    detected_games = 0
     print(f"Odds games: {len(odds) if odds else 0}, Ratings: {len(ratings)}")
     
     if odds:
@@ -432,12 +371,16 @@ def main():
                 try:
                     game_time = datetime.fromisoformat(commence.replace("Z", "+00:00")).astimezone(pytz.timezone("America/New_York"))
                     if game_time.date() != today:
+                        print(f"Skipped (not today): {game.get('away_team')} @ {game.get('home_team')} | {game_time.date()}")
                         continue
-                except Exception:
+                except Exception as e:
+                    print(f"Date parse error: {e}")
                     pass
 
+            detected_games += 1
             home = game.get("home_team", "")
             away = game.get("away_team", "")
+            print(f"Processing: {away} @ {home}")
             proj_text, proj_margin, proj_total, tempo_penalty, h_rating, a_rating = project_score(home, away, ratings, factors)
 
             home_rest = rest_travel_note(h_rating.get("team_id") if h_rating else None, sched, pd.Timestamp(today))
@@ -548,9 +491,11 @@ def main():
 
     edge_color = {"Strongest": "#81c784", "Solid": "#64b5f6", "Playable": "#90caf9", "Lean": "#b0bec5"}
 
-    def make_list(plays, bank):
+    def make_list(plays, bank, detected=0):
         if not plays:
-            return "<li>No plays available</li>"
+            if detected > 0:
+                return f"<li>Games detected ({detected}) but no plays met the model threshold</li>"
+            return "<li>No games scheduled today</li>"
         items = []
         for p in plays:
             dollars = p["units"] * (bank / 100)
@@ -599,24 +544,15 @@ def main():
         total = wins + losses
         acc = (wins / total * 100) if total > 0 else 0
         u_disp = f"+{units:.1f}" if units >= 0 else f"{units:.1f}"
-        # $1 per unit at the $100 starting bankroll
-        dollar = units * (results.get("start_bankroll", 100) / 100.0)
-        d_disp = f"+${dollar:.2f}" if dollar >= 0 else f"-${abs(dollar):.2f}"
         return f'''<div class="card"><h2>{title}</h2><div class="stats">
           <div class="stat"><strong>{wins}</strong>Wins</div>
           <div class="stat"><strong>{losses}</strong>Losses</div>
           <div class="stat"><strong>{acc:.1f}%</strong>Accuracy</div>
           <div class="stat"><strong>{u_disp}</strong>True P/L Units</div>
-          <div class="stat"><strong>{d_disp}</strong>True P/L $</div>
         </div></div>'''
 
     start_bank = results.get("start_bankroll", 100)
-    total_units = (
-        results.get("value_units", 0)
-        + results.get("ou_units", 0)
-        + results.get("parlay2_units", 0)
-        + results.get("parlay3_units", 0)
-    )
+    total_units = results.get("units", 0)
     current_bank = start_bank + (total_units * (start_bank / 100))
     pnl = current_bank - start_bank
     day_pnl = results.get("daily_pnl", [{}])[-1].get("pnl", 0) if results.get("daily_pnl") else 0
@@ -627,11 +563,11 @@ def main():
     <div class="card">
     <h2>Profit / Loss (Starting $100)</h2>
     <div class="stats">
-      <div class="stat"><strong>${current_bank:.2f}</strong>Current</div>
-      <div class="stat"><strong>${pnl:+.2f}</strong>All-time</div>
-      <div class="stat"><strong>${day_pnl:+.2f}</strong>1 Day</div>
-      <div class="stat"><strong>${month_pnl:+.2f}</strong>1 Month</div>
-      <div class="stat"><strong>${ytd_pnl:+.2f}</strong>YTD</div>
+      <div class="stat"><strong>${current_bank:.0f}</strong>Current</div>
+      <div class="stat"><strong>${pnl:+.0f}</strong>All-time</div>
+      <div class="stat"><strong>${day_pnl:+.0f}</strong>1 Day</div>
+      <div class="stat"><strong>${month_pnl:+.0f}</strong>1 Month</div>
+      <div class="stat"><strong>${ytd_pnl:+.0f}</strong>YTD</div>
     </div>
     <p style="font-size:12px;color:#aaa;margin-top:6px;">Based on true odds-based profit/loss. Auto-graded daily.</p>
     </div>
@@ -713,12 +649,12 @@ Updated once daily at 7 AM EST. Example dollars based on current bankroll.</p>
 
 <div class="card">
 <h2>Top 5 Value Plays (Price Mismatches)</h2>
-<ul>{make_list(value, current_bank)}</ul>
+<ul>{make_list(value, current_bank, detected_games)}</ul>
 </div>
 
 <div class="card">
 <h2>Top 5 Over/Under</h2>
-<ul>{make_list(ou, current_bank)}</ul>
+<ul>{make_list(ou, current_bank, detected_games)}</ul>
 </div>
 
 <div class="card">
