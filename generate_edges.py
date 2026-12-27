@@ -394,6 +394,7 @@ def main():
                                         "book": book_name,
                                         "edge": edge * 100,
                                         "prob": prob,
+                                        "proj": proj_text,
                                         "type": "spread",
                                         "units": min(5.0, max(0.5, edge * 40))
                                     })
@@ -414,6 +415,7 @@ def main():
                                         "book": book_name,
                                         "edge": edge,
                                         "prob": 0.55 + edge/100,
+                                        "proj": proj_text,
                                         "type": "spread",
                                         "units": min(5.0, max(0.5, edge / 3))
                                     })
@@ -436,6 +438,7 @@ def main():
                                         "book": book_name,
                                         "edge": edge * 100,
                                         "prob": prob,
+                                        "proj": proj_text,
                                         "type": "total",
                                         "units": min(5.0, max(0.5, edge * 40))
                                     })
@@ -455,6 +458,7 @@ def main():
                                         "book": book_name,
                                         "edge": edge,
                                         "prob": 0.55 + edge/100,
+                                        "proj": proj_text,
                                         "type": "total",
                                         "units": min(5.0, max(0.5, edge / 3))
                                     })
@@ -475,7 +479,17 @@ def main():
             return "<li>No games scheduled today</li>"
         items = []
         for p in plays:
-            items.append(f'<li><strong>{p["play"]}</strong> (Edge {p["edge"]*100:.1f}%, Prob {p["prob"]*100:.0f}%, {p["units"]:.1f}u)<br>Odds: {p["odds"]} ({p["book"]})</li>')
+            proj = p.get("proj", "")
+            explanation = ""
+            if p["type"] == "spread":
+                explanation = f"The model projects a margin that differs from the line by {p['edge']:.1f} points, suggesting value on this side."
+            else:
+                explanation = f"The model projects a total that differs from the line by {p['edge']:.1f} points, favoring the {p['play'].split()[-2].lower()}."
+            items.append(
+                f'<li><strong>{p["play"]}</strong> (Edge {p["edge"]:.1f} pts, {p["units"]:.1f}u)<br>'
+                f'<small>Odds: {p["odds"]} ({p["book"]}) | Proj: {proj}</small><br>'
+                f'<small class="subtitle">{explanation}</small></li>'
+            )
         return "".join(items)
 
     # Save pending
@@ -485,6 +499,7 @@ def main():
             "play": p["play"],
             "units": p["units"],
             "odds": p["odds"],
+            "proj": p.get("proj", ""),
             "category": "value" if p["type"] == "spread" else "ou",
             "date": date_str
         })
@@ -518,8 +533,10 @@ def main():
         prev_items = []
         for r in prev_results:
             outcome_class = "positive" if r.get("outcome") == "Win" else "negative"
-            prev_items.append(f'<li><strong>{r.get("play")}</strong> â <span class="{outcome_class}">{r.get("outcome")}</span><br><small>{r.get("actual", "")}</small></li>')
+            prev_items.append(f'<li><strong>{r.get("play")}</strong> â <span class="{outcome_class}">{r.get("outcome")}</span><br><small>Actual: {r.get("actual", "")}</small><br><small>Proj: {r.get("proj", "N/A")}</small></li>')
         prev_html = f'<div class="card"><h2>Yesterday\'s Results</h2><ul>{"".join(prev_items)}</ul></div>'
+    else:
+        prev_html = '<div class="card"><h2>Yesterday\'s Results</h2><p class="subtitle">No graded plays from yesterday.</p></div>'
 
     html = f'''<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -541,10 +558,12 @@ li {{ margin-bottom: 10px; }}
 </style></head>
 <body>
 <div class="card">
-  <h1>Updated {date_str}</h1>
-  <p class="subtitle">{time_str}</p>
-  <p class="bankroll">Bankroll: <strong>${current_bank:.2f}</strong></p>
+  <h1>NCAAB Edges</h1>
+  <p class="subtitle">Daily college basketball betting edges using efficiency metrics and a machine learning model that improves as results are graded.</p>
+  <p class="subtitle">Started: December 23, 2025 &nbsp;|&nbsp; Initial bankroll: $100</p>
+  <p class="bankroll" style="margin-top:12px;">Bankroll: <strong>${current_bank:.2f}</strong></p>
   <p>Units: <strong>{total_units:+.1f}</strong> &nbsp;|&nbsp; P/L: <span class="{"positive" if pnl >= 0 else "negative"}">{pnl:+.2f}</span></p>
+  <p class="subtitle">Updated {date_str} {time_str}</p>
 </div>
 
 <div class="card"><h2>Top Value Plays <span class="subtitle">({'ML Model' if use_ml else 'Rule-Based'})</span></h2>
@@ -562,7 +581,7 @@ li {{ margin-bottom: 10px; }}
 
 <div class="card"><h2>Model Updates</h2>
 <p class="subtitle">Spread model: <strong>{spread_model_name}</strong> | Total model: <strong>{total_model_name}</strong></p>
-<p class="subtitle">Training samples â Spreads: {len(training.get('spreads', []))} | Totals: {len(training.get('totals', []))}</p>
+<p class="subtitle">Training samples - Spreads: {len(training.get('spreads', []))} | Totals: {len(training.get('totals', []))}</p>
 <p class="subtitle">Currently using {'ML models' if use_ml else 'rule-based logic'}.</p>
 </div>
 </body></html>'''
