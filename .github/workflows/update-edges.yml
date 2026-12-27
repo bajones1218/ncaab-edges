@@ -23,7 +23,7 @@ jobs:
 
       - name: Install dependencies
         run: pip install requests pytz pandas numpy pyarrow scikit-learn
-
+      
       - name: Generate edges page
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
