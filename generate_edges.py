@@ -117,6 +117,18 @@ def save_training_data(data):
     with open("training_data.json", "w") as f:
         json.dump(data, f, indent=2)
 
+def project_score(home, away, ratings, factors=None):
+    h = find_team(home, ratings)
+    a = find_team(away, ratings)
+    if not h or not a:
+        return "TBD", None, None, 0, None, None
+    em_diff = h.get("adj_em", 0) - a.get("adj_em", 0)
+    hca = 3.5
+    margin = (em_diff * 0.7) + hca
+    tempo = (h.get("tempo", 68) + a.get("tempo", 68)) / 2
+    total = 140 + (em_diff * 0.3)
+    return f"{home} {(total + margin)/2:.0f}, {away} {(total - margin)/2:.0f}", margin, total, 0, h, a
+
 def build_features(home, away, ratings, factors, spread_line=None, total_line=None):
     h = find_team(home, ratings)
     a = find_team(away, ratings)
@@ -209,6 +221,77 @@ def save_results(results):
     with open("results.json", "w") as f:
         json.dump(results, f, indent=2)
 
+def grade_pending(results, ratings, factors, training):
+    """Grade pending plays and add them to training data."""
+    if not results.get("pending"):
+        return
+    try:
+        r = requests.get("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2026.parquet", timeout=60)
+        sched = pd.read_parquet(BytesIO(r.content))
+        sched = sched[sched["season_type"] == 2].copy()
+        sched["game_date"] = pd.to_datetime(sched["game_date"]).dt.date
+        yesterday = (datetime.now(pytz.timezone("America/New_York")) - timedelta(days=1)).date()
+        yday = sched[sched["game_date"] == yesterday]
+        
+        graded = []
+        for p in results["pending"]:
+            play_text = p.get("play", "").lower()
+            for _, g in yday.iterrows():
+                home_name = str(g.get("home_name", "")).lower()
+                away_name = str(g.get("away_name", "")).lower()
+                if (home_name and home_name in play_text) or (away_name and away_name in play_text):
+                    home_score = g.get("home_score")
+                    away_score = g.get("away_score")
+                    if pd.notna(home_score) and pd.notna(away_score):
+                        actual = f"{g.get('home_name')} {int(home_score)}, {g.get('away_name')} {int(away_score)}"
+                        features = build_features(g.get("home_name"), g.get("away_name"), ratings, factors)
+                        if features is None:
+                            continue
+                        if "Under" in p["play"] or "Over" in p["play"]:
+                            total = int(home_score) + int(away_score)
+                            try:
+                                line = float(re.search(r"(\d+\.?\d*)", p["play"].split()[-1]).group(1))
+                                over = total > line
+                                training["totals"].append({"features": features, "over": 1 if over else 0})
+                                p["outcome"] = "Win" if (("Over" in p["play"] and over) or ("Under" in p["play"] and not over)) else "Loss"
+                            except:
+                                p["outcome"] = "Pending"
+                        else:
+                            # Spread
+                            margin = int(home_score) - int(away_score)
+                            try:
+                                line = float(re.search(r"([+-]?\d+\.?\d*)", p["play"]).group(1))
+                                covered = margin > -line if "home" in p["play"].lower() else margin < line
+                                training["spreads"].append({"features": features, "cover": 1 if covered else 0})
+                                p["outcome"] = "Win" if covered else "Loss"
+                            except:
+                                p["outcome"] = "Pending"
+                        p["actual"] = actual
+                        graded.append(p)
+                        break
+        
+        # Update results counters with true P/L
+        for p in graded:
+            cat = p.get("category", "value")
+            units = p.get("units", 1.0)
+            odds = p.get("odds", -110)
+            decimal = 1 + odds / 100 if odds > 0 else 1 + 100 / abs(odds)
+            if p["outcome"] == "Win":
+                profit = units * (decimal - 1)
+                results[f"{cat}_wins"] = results.get(f"{cat}_wins", 0) + 1
+                results[f"{cat}_units"] = results.get(f"{cat}_units", 0) + profit
+                results["units"] = results.get("units", 0) + profit
+            else:
+                results[f"{cat}_losses"] = results.get(f"{cat}_losses", 0) + 1
+                results[f"{cat}_units"] = results.get(f"{cat}_units", 0) - units
+                results["units"] = results.get("units", 0) - units
+            results.setdefault("history", []).append(p)
+        
+        results["pending"] = [p for p in results["pending"] if p not in graded]
+        print(f"Graded {len(graded)} plays. Training samples: spreads={len(training['spreads'])}, totals={len(training['totals'])}")
+    except Exception as e:
+        print(f"Grading error: {e}")
+
 def main():
     now = datetime.now(pytz.timezone("America/New_York"))
     date_str = now.strftime("%Y-%m-%d")
@@ -220,12 +303,16 @@ def main():
     odds = get_odds()
     results = load_results()
     training = load_training_data()
+    grade_pending(results, ratings, factors, training)
     models, scalers = train_models(training)
 
     detected_games = 0
     game_plays = {}
 
     print(f"Odds games: {len(odds) if odds else 0}")
+
+    use_ml = "spread" in models and len(training["spreads"]) >= 20
+    print(f"Using ML model: {use_ml} (spread samples: {len(training['spreads'])})")
 
     if odds:
         for game in odds:
@@ -242,48 +329,90 @@ def main():
             home = game.get("home_team", "")
             away = game.get("away_team", "")
             features = build_features(home, away, ratings, factors)
+            proj_text, proj_margin, proj_total, _, _, _ = project_score(home, away, ratings, factors)
 
             for book in game.get("bookmakers", []):
                 book_name = "DraftKings" if "draftkings" in book.get("key", "") else "FanDuel"
                 for market in book.get("markets", []):
-                    if market["key"] == "spreads" and "spread" in models:
+                    if market["key"] == "spreads":
                         for o in market["outcomes"]:
                             team = o["name"]
                             line = o.get("point", 0)
-                            prob = predict_prob(features, models["spread"], scalers["spread"])
-                            implied = 1 / (1 + abs(o.get("price", -110)) / 100) if o.get("price", -110) < 0 else 100 / (o.get("price", -110) + 100)
-                            edge = prob - implied
-                            if edge > 0.05:
-                                game_plays.setdefault(f"{team}|spread", []).append({
-                                    "play": f"{team} {line:+.1f}",
-                                    "odds": o.get("price", -110),
-                                    "book": book_name,
-                                    "edge": edge,
-                                    "prob": prob,
-                                    "type": "spread",
-                                    "units": min(5.0, max(0.5, edge * 40))
-                                })
-                    if market["key"] == "totals" and "total" in models:
+                            if use_ml:
+                                prob = predict_prob(features, models["spread"], scalers["spread"])
+                                implied = abs(o.get("price", -110)) / (abs(o.get("price", -110)) + 100) if o.get("price", -110) < 0 else 100 / (o.get("price", -110) + 100)
+                                edge = prob - implied
+                                if edge > 0.05:
+                                    game_plays.setdefault(f"{team}|spread", []).append({
+                                        "play": f"{team} {line:+.1f}",
+                                        "odds": o.get("price", -110),
+                                        "book": book_name,
+                                        "edge": edge * 100,
+                                        "prob": prob,
+                                        "type": "spread",
+                                        "units": min(5.0, max(0.5, edge * 40))
+                                    })
+                            else:
+                                # Rule-based fallback
+                                if team == home:
+                                    if proj_margin is None or proj_margin <= -line:
+                                        continue
+                                    edge = proj_margin + line
+                                else:
+                                    if proj_margin is None or proj_margin >= line:
+                                        continue
+                                    edge = line - proj_margin
+                                if edge >= 5:
+                                    game_plays.setdefault(f"{team}|spread", []).append({
+                                        "play": f"{team} {line:+.1f}",
+                                        "odds": o.get("price", -110),
+                                        "book": book_name,
+                                        "edge": edge,
+                                        "prob": 0.55 + edge/100,
+                                        "type": "spread",
+                                        "units": min(5.0, max(0.5, edge / 3))
+                                    })
+                    if market["key"] == "totals":
                         for o in market["outcomes"]:
                             if o["name"] not in ("Over", "Under"):
                                 continue
                             line = o.get("point", 0)
                             side = o["name"]
-                            prob = predict_prob(features, models["total"], scalers["total"])
-                            if side == "Under":
-                                prob = 1 - prob
-                            implied = 1 / (1 + abs(o.get("price", -110)) / 100) if o.get("price", -110) < 0 else 100 / (o.get("price", -110) + 100)
-                            edge = prob - implied
-                            if edge > 0.05:
-                                game_plays.setdefault(f"{away} vs {home}|total|{side}", []).append({
-                                    "play": f"{away} vs {home} {side} {line}",
-                                    "odds": o.get("price", -110),
-                                    "book": book_name,
-                                    "edge": edge,
-                                    "prob": prob,
-                                    "type": "total",
-                                    "units": min(5.0, max(0.5, edge * 40))
-                                })
+                            if use_ml and "total" in models:
+                                prob = predict_prob(features, models["total"], scalers["total"])
+                                if side == "Under":
+                                    prob = 1 - prob
+                                implied = abs(o.get("price", -110)) / (abs(o.get("price", -110)) + 100) if o.get("price", -110) < 0 else 100 / (o.get("price", -110) + 100)
+                                edge = prob - implied
+                                if edge > 0.05:
+                                    game_plays.setdefault(f"{away} vs {home}|total|{side}", []).append({
+                                        "play": f"{away} vs {home} {side} {line}",
+                                        "odds": o.get("price", -110),
+                                        "book": book_name,
+                                        "edge": edge * 100,
+                                        "prob": prob,
+                                        "type": "total",
+                                        "units": min(5.0, max(0.5, edge * 40))
+                                    })
+                            else:
+                                # Rule-based fallback
+                                if proj_total is None:
+                                    continue
+                                if side == "Over" and proj_total <= line:
+                                    continue
+                                if side == "Under" and proj_total >= line:
+                                    continue
+                                edge = abs(proj_total - line)
+                                if edge >= 5:
+                                    game_plays.setdefault(f"{away} vs {home}|total|{side}", []).append({
+                                        "play": f"{away} vs {home} {side} {line}",
+                                        "odds": o.get("price", -110),
+                                        "book": book_name,
+                                        "edge": edge,
+                                        "prob": 0.55 + edge/100,
+                                        "type": "total",
+                                        "units": min(5.0, max(0.5, edge / 3))
+                                    })
 
     final_plays = []
     for key, entries in game_plays.items():
