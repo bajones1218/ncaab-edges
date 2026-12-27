@@ -22,7 +22,25 @@ def normalize_name(name):
         "lsu": "louisiana state", "ole miss": "mississippi", "pitt": "pittsburgh",
         "smu": "southern methodist", "tcu": "texas christian", "unc": "north carolina",
         "ucf": "central florida", "unlv": "nevada las vegas", "utep": "texas el paso",
-        "vcu": "virginia commonwealth", "byu": "brigham young"
+        "vcu": "virginia commonwealth", "byu": "brigham young",
+        "umass": "massachusetts", "uab": "alabama birmingham",
+        "utsa": "texas san antonio", "utrgv": "texas rio grande valley",
+        "niu": "northern illinois", "siu": "southern illinois",
+        "emu": "eastern michigan", "wmu": "western michigan",
+        "cmu": "central michigan", "bgsu": "bowling green",
+        "ohio st": "ohio state", "michigan st": "michigan state",
+        "penn st": "penn state", "florida st": "florida state",
+        "nc state": "north carolina state", "miami fl": "miami",
+        "miami oh": "miami ohio", "texas a&m": "texas am",
+        "saint josephs": "st josephs", "saint marys": "st marys",
+        "saint louis": "st louis", "loyola chicago": "loyola",
+        "loyola marymount": "loyola marymount", "cal baptist": "california baptist",
+        "long beach st": "long beach state", "san diego st": "san diego state",
+        "fresno st": "fresno state", "boise st": "boise state",
+        "arizona st": "arizona state", "oregon st": "oregon state",
+        "washington st": "washington state", "colorado st": "colorado state",
+        "iowa st": "iowa state", "kansas st": "kansas state",
+        "oklahoma st": "oklahoma state", "texas tech": "texas tech"
     }
     for short, full in replacements.items():
         if short in name:
