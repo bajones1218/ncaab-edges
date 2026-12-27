@@ -483,40 +483,60 @@ def main():
     current_bank = start_bank + (total_units * (start_bank / 100))
     pnl = current_bank - start_bank
 
+    # Previous day results
+    yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    prev_results = [h for h in results.get("history", []) if h.get("date") == yesterday]
+    prev_html = ""
+    if prev_results:
+        prev_items = []
+        for r in prev_results:
+            outcome_class = "positive" if r.get("outcome") == "Win" else "negative"
+            prev_items.append(f'<li><strong>{r.get("play")}</strong> â <span class="{outcome_class}">{r.get("outcome")}</span><br><small>{r.get("actual", "")}</small></li>')
+        prev_html = f'<div class="card"><h2>Yesterday\'s Results</h2><ul>{"".join(prev_items)}</ul></div>'
+
     html = f'''<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NCAAB Edges</title>
 <style>
-body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 16px; line-height: 1.5; }}
-.card {{ background: #1e1e1e; border-radius: 12px; padding: 16px; margin-bottom: 16px; }}
-h1, h2 {{ margin-top: 0; color: #90caf9; }}
-ul {{ padding-left: 20px; margin: 8px 0; }}
-li {{ margin-bottom: 12px; }}
-.stats {{ display: flex; justify-content: space-between; text-align: center; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f0f0f; color: #e8e8e8; margin: 0; padding: 12px; line-height: 1.45; }}
+.card {{ background: #1a1a1a; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }}
+h1 {{ margin: 0 0 8px 0; font-size: 1.6em; color: #64b5f6; }}
+h2 {{ margin: 0 0 12px 0; font-size: 1.25em; color: #90caf9; }}
+ul {{ padding-left: 18px; margin: 6px 0; }}
+li {{ margin-bottom: 10px; }}
+.stats {{ display: flex; justify-content: space-around; text-align: center; margin-top: 8px; }}
 .stat {{ flex: 1; }}
-.stat strong {{ display: block; font-size: 1.3em; }}
-.positive {{ color: #81c784; }}
-.negative {{ color: #e57373; }}
+.stat strong {{ display: block; font-size: 1.4em; font-weight: 600; }}
+.positive {{ color: #66bb6a; }}
+.negative {{ color: #ef5350; }}
+.bankroll {{ font-size: 1.1em; }}
+.subtitle {{ color: #aaa; font-size: 0.9em; }}
 </style></head>
 <body>
 <div class="card">
-  <h1>Updated {date_str} {time_str}</h1>
-  <p>Bankroll: <strong>${current_bank:.0f}</strong> | Units: <strong>{total_units:+.1f}</strong></p>
-  <p>Starting: ${start_bank} | P/L: <span class="{"positive" if pnl >= 0 else "negative"}">{pnl:+.1f}</span></p>
+  <h1>Updated {date_str}</h1>
+  <p class="subtitle">{time_str}</p>
+  <p class="bankroll">Bankroll: <strong>${current_bank:.2f}</strong></p>
+  <p>Units: <strong>{total_units:+.1f}</strong> &nbsp;|&nbsp; P/L: <span class="{"positive" if pnl >= 0 else "negative"}">{pnl:+.2f}</span></p>
 </div>
 
-<div class="card"><h2>Top 5 Value Plays ({'ML Model' if use_ml else 'Rule-Based'})</h2>
+<div class="card"><h2>Top Value Plays <span class="subtitle">({'ML Model' if use_ml else 'Rule-Based'})</span></h2>
 <ul>{make_list(value, detected_games)}</ul></div>
 
-<div class="card"><h2>Top 5 Over/Under ({'ML Model' if use_ml else 'Rule-Based'})</h2>
+<div class="card"><h2>Top Over/Under <span class="subtitle">({'ML Model' if use_ml else 'Rule-Based'})</span></h2>
 <ul>{make_list(ou, detected_games)}</ul></div>
 
-{tracker_html("Value Plays Tracker", results.get("value_wins", 0), results.get("value_losses", 0), results.get("value_units", 0))}
-{tracker_html("Over/Under Tracker", results.get("ou_wins", 0), results.get("ou_losses", 0), results.get("ou_units", 0))}
-{tracker_html("2-Leg Parlay Tracker", results.get("parlay2_wins", 0), results.get("parlay2_losses", 0), results.get("parlay2_units", 0))}
-{tracker_html("3-Leg Parlay Tracker", results.get("parlay3_wins", 0), results.get("parlay3_losses", 0), results.get("parlay3_units", 0))}
+{prev_html}
 
-<div class="card"><h2>Notes</h2>
+{tracker_html("Value Plays", results.get("value_wins", 0), results.get("value_losses", 0), results.get("value_units", 0))}
+{tracker_html("Over/Under", results.get("ou_wins", 0), results.get("ou_losses", 0), results.get("ou_units", 0))}
+{tracker_html("2-Leg Parlay", results.get("parlay2_wins", 0), results.get("parlay2_losses", 0), results.get("parlay2_units", 0))}
+{tracker_html("3-Leg Parlay", results.get("parlay3_wins", 0), results.get("parlay3_losses", 0), results.get("parlay3_units", 0))}
+
+<div class="card"><h2>Model Status</h2>
+<p class="subtitle">Currently using {'the ML model' if use_ml else 'rule-based logic'} with {len(training.get('spreads', []))} graded spread samples. True P/L calculated from actual odds.</p>
+</div>
+</body></html>'''
 <p style="font-size:13px;color:#aaa;">Using {'ML model' if use_ml else 'rule-based logic'} ({len(training.get('spreads', []))} spread samples). True P/L based on actual odds.</p>
 </div>
 </body></html>'''
