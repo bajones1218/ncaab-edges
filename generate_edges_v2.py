@@ -7,14 +7,17 @@ from io import BytesIO
 import requests,pandas as pd
 ROOT=Path(__file__).resolve().parent
 ET=ZoneInfo('America/New_York')
-SEASON=os.getenv('NCAAB_SEASON','2026')
-BOX=f'https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/mbb_team_box_{SEASON}.parquet'
+SEASON=os.getenv('NCAAB_SEASON',str(datetime.now(ET).year + (datetime.now(ET).month >= 7)))
+BOX=f'https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_{SEASON}.parquet'
 SCHEDULE=f'https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_{SEASON}.parquet'
 ALIASES={'uconn':'connecticut','unc':'north carolina','usc':'southern california','lsu':'louisiana state','ole miss':'mississippi','pitt':'pittsburgh','byu':'brigham young','nc state':'north carolina state'}
 def norm(s):
  s=re.sub(r'[^a-z0-9 ]','',str(s).lower());s=re.sub(r'\s+',' ',s).strip();return ALIASES.get(s,s)
 def fetch(url):
- r=requests.get(url,timeout=45);r.raise_for_status();return pd.read_parquet(BytesIO(r.content))
+ r=requests.get(url,timeout=45)
+ if r.status_code in (403,404) and 'team_box_' in url:
+  r=requests.get(f'https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-data/main/mbb/team_box/parquet/team_box_{SEASON}.parquet',timeout=45)
+ r.raise_for_status();return pd.read_parquet(BytesIO(r.content))
 def localdate(x):return datetime.fromisoformat(str(x).replace('Z','+00:00')).astimezone(ET).date()
 def ratings(df,today):
  needed={'game_date','team_display_name','team_score','opponent_team_score','season_type'}
@@ -37,11 +40,11 @@ def grade(p,h,a):
 def main():
  now=datetime.now(ET);today=now.date();path=ROOT/'paper_ledger.json'
  ledger=json.loads(path.read_text()) if path.exists() else []
- errors=[];picks=[]
+ errors=[];picks=[];all_games=[];r={};resp=None
  try:
-  d=fetch(SCHEDULE);required={'game_date','home_name','away_name','home_score','away_score'}
-  if not required.issubset(d.columns):raise ValueError('Schedule schema mismatch')
-  d['day']=pd.to_datetime(d.game_date,utc=True,errors='coerce').dt.tz_convert(ET).dt.date
+  d=fetch(SCHEDULE);required={'date','home_name','away_name','home_score','away_score'}
+  if not required.issubset(d.columns):raise ValueError('Schedule schema mismatch: '+str(required-set(d.columns)))
+  d['day']=pd.to_datetime(d.date,utc=True,errors='coerce').dt.tz_convert(ET).dt.date
   games={}
   for _,g in d.iterrows():games.setdefault((str(g.day),norm(g.home_name),norm(g.away_name)),[]).append(g)
   for p in ledger:
@@ -54,10 +57,11 @@ def main():
    odds=p['odds'];stake=p['stake'];p['profit']=round(stake*(100/abs(odds) if odds<0 else odds/100) if p['status']=='win' else -stake if p['status']=='loss' else 0,4)
  except Exception as e:errors.append('Grading unavailable: '+str(e))
  try:
-  r=ratings(fetch(BOX),today)
   key=os.getenv('ODDS_API_KEY')
   if not key:raise ValueError('ODDS_API_KEY not set')
   resp=requests.get('https://api.the-odds-api.com/v4/sports/basketball_ncaab/odds',params={'apiKey':key,'regions':'us','markets':'spreads,totals','oddsFormat':'american','bookmakers':'draftkings,fanduel'},timeout=30);resp.raise_for_status()
+  try:r=ratings(fetch(BOX),today)
+  except Exception as e:errors.append('Statistics unavailable: '+str(e))
   best={}
   for game in resp.json():
    if localdate(game['commence_time'])!=today:continue
@@ -90,12 +94,11 @@ def main():
  temp=path.with_suffix('.tmp');temp.write_text(json.dumps(ledger,indent=2));temp.replace(path)
  pnl=sum(p.get('profit',0) for p in ledger)
  rows=''.join('<tr>'+''.join('<td>'+html.escape(str(v))+'</td>' for v in [p['away']+' @ '+p['home'],p['side'],p['line'],p['odds'],p['book'],p['gap'],p['projected']])+'</tr>' for p in picks)
- page='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCAAB Edges v2</title><style>body{background:#101722;color:#edf2f7;font:16px system-ui;max-width:1000px;margin:auto;padding:20px}section{background:#1c2938;padding:18px;border-radius:12px;margin:15px 0}h1,h2{color:#9bd1ff}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #526074;text-align:left}div{overflow-x:auto}</style></head><body><h1>NCAAB Edges v2</h1><section><h2>Paper performance</h2>{stats}</section><section><h2>Unvalidated point-gap watchlist</h2><p>These are not calibrated probabilities or proven betting edges. No wagers are placed.</p><div><table><tr><th>Game</th><th>Side</th><th>Line</th><th>Odds</th><th>Book</th><th>Gap (pts)</th><th>Projection away-home</th></tr>{rows}</table></div></section><p>{errors}</p></body></html>'
+ page='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCAAB Edges v2</title><style>body{background:#101722;color:#edf2f7;font:16px system-ui;max-width:1000px;margin:auto;padding:20px}section{background:#1c2938;padding:18px;border-radius:12px;margin:15px 0}h1,h2{color:#9bd1ff}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #526074;text-align:left}div{overflow-x:auto}</style></head><body><h1>NCAAB Edges v2</h1><section><h2>Paper performance</h2>{stats}</section><section><h2>Ranked projection differences</h2><p>Ranked by projected point gap. Suggested REAL-MONEY stake: 0u until validated. Paper tracking uses 0.5u ($0.50). No wagers are placed.</p><div><table><tr><th>Game</th><th>Side</th><th>Line</th><th>Odds</th><th>Book</th><th>Gap (pts)</th><th>Projection away-home</th></tr>{rows}</table></div></section><p>{errors}</p></body></html>'
  page=page.replace("{stats}",html.escape(f'As of {now:%Y-%m-%d %H:%M} ET | $100 initial | Paper P/L ${pnl:.2f} | Wins {sum(p["status"]=="win" for p in ledger)} | Losses {sum(p["status"]=="loss" for p in ledger)} | Pushes {sum(p["status"]=="push" for p in ledger)} | Pending {sum(p["status"]=="pending" for p in ledger)}')).replace("{rows}",rows or '<tr><td colspan="7">No qualified games</td></tr>').replace("{errors}",html.escape('; '.join(errors)))
  # Include every sportsbook game, even when insufficient data prevents projection.
- all_games=[]
  try:
-  for g in resp.json():
+  for g in (resp.json() if resp is not None else []):
    if localdate(g['commence_time'])!=today:continue
    home,away=g['home_team'],g['away_team'];h=r.get(norm(home));a=r.get(norm(away))
    if h and a:
