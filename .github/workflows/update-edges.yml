@@ -27,7 +27,7 @@ jobs:
       - name: Generate edges page
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-        run: python generate_edges_v2.py
+        run: python generate_edges_v3.py
 
       - name: Commit and push
         run: |
