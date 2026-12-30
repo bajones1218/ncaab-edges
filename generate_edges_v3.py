@@ -1,4 +1,4 @@
-"""Wolfpaq's NCAAB Edges: paper-only dashboard. pip install requests pandas pyarrow"""
+"""NCAAB Edges v3: paper-only dashboard. pip install requests pandas pyarrow"""
 import os, json, re, html, math, hashlib, time
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
@@ -455,8 +455,9 @@ def render(picks, slate, ledger, parlays, history, errors):
         fd_t = g.get('fd_total')
         detail_parts = [f'<strong>Projection:</strong> {esc(proj)}']
         if pred_m is not None and fd_s is not None:
-            edge_s = pred_m - fd_s
-            detail_parts.append(f'<strong>Spread:</strong> Model {pred_m:+.1f} vs FD {fd_s:+.1f} (diff {edge_s:+.1f})')
+            book_implied = -fd_s
+            edge_s = abs(pred_m - book_implied)
+            detail_parts.append(f'<strong>Spread:</strong> Model {pred_m:+.1f} vs FD {fd_s:+.1f} (diff {edge_s:.1f})')
         elif fd_s is not None:
             detail_parts.append(f'<strong>Spread:</strong> FD {fd_s:+.1f}')
         if pred_t is not None and fd_t is not None:
