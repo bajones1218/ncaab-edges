@@ -1,4 +1,4 @@
-"""NCAAB Edges v3: paper-only dashboard. pip install requests pandas pyarrow"""
+"""Wolfpaq's NCAAB Edges: paper-only dashboard. pip install requests pandas pyarrow"""
 import os, json, re, html, math, hashlib, time
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
@@ -241,10 +241,20 @@ def eligible_picks(api_games, r, today):
         a = r.get(norm(away))
         hp, ap = project(h, a) if h and a else (None, None)
         slate = {
-            'home': home, 'away': away, 'time': game['commence_time'],
-            'projection': f'{away} {ap:.1f}, {home} {hp:.1f} | Total {hp+ap:.1f} | Home margin {hp-ap:+.1f}' if hp is not None else 'Insufficient pregame data',
+            'home': home,
+            'away': away,
+            'time': game['commence_time'],
+            'projection': None,
+            'pred_margin': None,
+            'pred_total': None,
+            'fd_spread': None,
+            'fd_total': None,
             'lines': []
         }
+        if hp is not None:
+            slate['projection'] = f'{away} {ap:.1f}, {home} {hp:.1f}'
+            slate['pred_margin'] = round(hp - ap, 1)
+            slate['pred_total'] = round(hp + ap, 1)
         for book in game.get('bookmakers', []):
             if book.get('key') != 'fanduel':
                 continue
@@ -258,7 +268,11 @@ def eligible_picks(api_games, r, today):
                     odds = num(o.get('price'))
                     if line is None or odds is None or odds == 0:
                         continue
-                    slate['lines'].append(f'{book["key"]}: {side} {line:+g} ({odds:+g})')
+                    slate['lines'].append(f'{side} {line:+g} ({odds:+g})')
+                    if kind == 'spreads' and norm(side) == norm(home):
+                        slate['fd_spread'] = line
+                    elif kind == 'totals' and side == 'Over':
+                        slate['fd_total'] = line
                     if hp is None:
                         continue
                     if kind == 'spreads':
@@ -434,11 +448,31 @@ def render(picks, slate, ledger, parlays, history, errors):
         recent.append(metric(f'Last {days} days', money(s['pl']), f'{s["wins"]}W / {s["losses"]}L / {s["pushes"]}P'))
     sl = []
     for g in slate:
-        lines = '<br>'.join(esc(x) for x in g['lines']) or 'No selected sportsbook lines'
-        sl.append(f'<details><summary>{esc(g["away"])} @ {esc(g["home"])} <span class="muted">{esc(g["projection"])}</span></summary><p>{lines}</p></details>')
+        proj = g.get('projection') or 'Insufficient pregame data'
+        pred_m = g.get('pred_margin')
+        pred_t = g.get('pred_total')
+        fd_s = g.get('fd_spread')
+        fd_t = g.get('fd_total')
+        detail_parts = [f'<strong>Projection:</strong> {esc(proj)}']
+        if pred_m is not None and fd_s is not None:
+            edge_s = pred_m - fd_s
+            detail_parts.append(f'<strong>Spread:</strong> Model {pred_m:+.1f} vs FD {fd_s:+.1f} (diff {edge_s:+.1f})')
+        elif fd_s is not None:
+            detail_parts.append(f'<strong>Spread:</strong> FD {fd_s:+.1f}')
+        if pred_t is not None and fd_t is not None:
+            edge_t = pred_t - fd_t
+            detail_parts.append(f'<strong>Total:</strong> Model {pred_t:.1f} vs FD {fd_t:.1f} (diff {edge_t:+.1f})')
+        elif fd_t is not None:
+            detail_parts.append(f'<strong>Total:</strong> FD {fd_t:.1f}')
+        lines_html = '<br>'.join(esc(x) for x in g['lines']) or 'No FanDuel lines'
+        detail = '<br>'.join(detail_parts)
+        sl.append(
+            f'<details><summary>{esc(g["away"])} @ {esc(g["home"])}</summary>'
+            f'<p>{detail}</p><p class="muted">{lines_html}</p></details>'
+        )
     notes = '; '.join(errors) if errors else 'All available data sources processed.'
     css = '''<style>:root{color-scheme:dark;--bg:#0b1220;--panel:#172338;--text:#ecf3ff;--muted:#afc1d8;--line:#34445d;--accent:#78c8ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,Arial,sans-serif}main{max-width:1180px;margin:auto;padding:18px}header{padding:22px 0}h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:0}h2{margin:0 0 12px;color:var(--accent)}section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0;box-shadow:0 8px 25px #0002}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.metric{padding:16px;border:1px solid var(--line);border-radius:12px;background:#101c30}.metric span,.metric small{display:block;color:var(--muted)}.metric strong{display:block;font-size:1.6rem;margin:4px 0}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--accent);font-size:.85rem}tr:hover td{background:#ffffff08}.badge{display:inline-block;padding:3px 9px;border-radius:20px;background:#3b4961;color:#f2f5fa;white-space:nowrap}.win,.exceptional,.very-strong{background:#164f3c;color:#a7f3ce}.loss,.low{background:#652d37;color:#ffd1d7}.strong{background:#19556b;color:#b2e8ff}.moderate,.pending{background:#66501f;color:#ffe2a0}.push{background:#41465e;color:#e5e7ff}.muted,small{color:var(--muted)}details{padding:12px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600}summary span{display:block;font-weight:400}a{color:var(--accent)}.alert{border-left:4px solid #e5b35c;padding:10px 14px;background:#4d3b1c44;border-radius:6px}@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f6fb;--panel:white;--text:#17243a;--muted:#52647c;--line:#d6e0ed;--accent:#135e93}.metric{background:#f6f9fd}.badge{color:#fff}.win,.exceptional,.very-strong{color:#fff}.loss,.low{color:#fff}.strong{color:#fff}.moderate,.pending{color:#fff}}</style>'''
-    body = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCAAB Edges v3</title>{css}</head><body><main><header><h1>NCAAB Edges <span style="color:var(--accent)">v3</span></h1><p class="muted">Updated {esc(NOW.strftime('%b %d, %Y %I:%M %p'))} ET · Paper-only research dashboard · No wagers placed</p></header><div class="grid">{cards}</div><section><h2>Today's qualified watchlist</h2><p class="muted">Up to 10 picks, one per game. Thresholds: spreads ≥5 points, totals ≥8 points. Stakes are heuristic, not calibrated probabilities. 1 unit = $1; maximum $1 per straight pick.</p>{table(['Game','Market','Selection','Odds','Book','Edge','Tier','Paper stake'],pr,'No picks meet the screening rules today.')}</section><section><h2>Yesterday · {yesterday}</h2><div class="grid">{metric('Yesterday P/L',money(ys['pl']))}{metric('Yesterday record',f'{ys["wins"]}W / {ys["losses"]}L / {ys["pushes"]}P',f'{ys["pending"]} pending')}</div>{table(['Selection','Result','Final away / home','Stake','P/L','Note'],yr,'No selections were recorded yesterday. Missing historical selections are not invented.')}</section><section><h2>Parlay lab · experimental</h2><p class="alert">Maximum 3 legs, 2 suggestions/day, distinct games and one sportsbook. Only strong+ selections. Combined prices are mathematical estimates, not confirmed sportsbook quotes. No verified positive EV or calibrated parlay win probability.</p>{table(['Legs','Book','Combined price','Paper stake','Status','P/L'],par,'No eligible parlays.')}</section><section><h2>Performance history</h2><div class="grid">{''.join(recent)}{metric('Straight P/L',money(ss['pl']))}{metric('Parlay P/L',money(ps['pl']))}{metric('Completed games stored',len(history),'Walk-forward projections when possible')}</div><p class="muted">Paper stakes are frozen when logged. Historical games without archived odds train/evaluate score predictions only, never reconstructed bets.</p></section><section><h2>All games & sportsbook lines</h2><p class="muted">Expand a matchup to see available FanDuel spreads and totals. Games without sufficient history remain visible.</p>{''.join(sl) or '<p>No games returned for today.</p>'}</section><section><h2>Data status</h2><p>{esc(notes)}</p><p class="muted">Baseline scoring-average model retained for continuity. Opponent-adjusted efficiency and calibrated probabilities require additional validated data; confidence tiers are exploratory. GitHub Actions must commit JSON history files to persist them.</p></section></main></body></html>'''
+    body = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCAAB Edges v3</title>{css}</head><body><main><header><h1>NCAAB Edges <span style="color:var(--accent)">v3</span></h1><p class="muted">Updated {esc(NOW.strftime('%b %d, %Y %I:%M %p'))} ET · Paper-only research dashboard · No wagers placed</p></header><div class="grid">{cards}</div><section><h2>Today's qualified watchlist</h2><p class="muted">Up to 10 picks, one per game. Thresholds: spreads ≥5 points, totals ≥8 points. Stakes are heuristic, not calibrated probabilities. 1 unit = $1; maximum $1 per straight pick.</p>{table(['Game','Market','Selection','Odds','Book','Edge','Tier','Paper stake'],pr,'No picks meet the screening rules today.')}</section><section><h2>Yesterday · {yesterday}</h2><div class="grid">{metric('Yesterday P/L',money(ys['pl']))}{metric('Yesterday record',f'{ys["wins"]}W / {ys["losses"]}L / {ys["pushes"]}P',f'{ys["pending"]} pending')}</div>{table(['Selection','Result','Final away / home','Stake','P/L','Note'],yr,'No selections were recorded yesterday. Missing historical selections are not invented.')}</section><section><h2>Parlay lab · experimental</h2><p class="alert">Maximum 3 legs, 2 suggestions/day, distinct games and one sportsbook. Only strong+ selections. Combined prices are mathematical estimates, not confirmed sportsbook quotes. No verified positive EV or calibrated parlay win probability.</p>{table(['Legs','Book','Combined price','Paper stake','Status','P/L'],par,'No eligible parlays.')}</section><section><h2>Performance history</h2><div class="grid">{''.join(recent)}{metric('Straight P/L',money(ss['pl']))}{metric('Parlay P/L',money(ps['pl']))}{metric('Completed games stored',len(history),'Walk-forward projections when possible')}</div><p class="muted">Paper stakes are frozen when logged. Historical games without archived odds train/evaluate score predictions only, never reconstructed bets.</p></section><section><h2>All games & sportsbook lines</h2><p class="muted">Expand a matchup to see the model projection, FanDuel spread and total, and the difference. Games without sufficient history remain visible.</p>{''.join(sl) or '<p>No games returned for today.</p>'}</section><section><h2>Data status</h2><p>{esc(notes)}</p><p class="muted">Baseline scoring-average model retained for continuity. Opponent-adjusted efficiency and calibrated probabilities require additional validated data; confidence tiers are exploratory. GitHub Actions must commit JSON history files to persist them.</p></section></main></body></html>'''
     (ROOT / 'index.html').write_text(body, encoding='utf-8')
 
 def main():
