@@ -38,6 +38,7 @@ ALIASES = {
 }
 
 HEADERS = {'User-Agent': 'ncaab-paper-tracker/3.0'}
+CUTOFF = datetime(2026, 12, 29).date()  # do not log or display picks on or before this date
 
 def norm(s):
     if not s:
@@ -230,11 +231,16 @@ def confidence(gap, market, games):
         return 'Very strong', 0.75
     return 'Exceptional', 1.0
 
-def eligible_picks(api_games, r, today):
+def eligible_picks(api_games, r, target_day):
     best = {}
     allgames = []
+    now_utc = pd.Timestamp.now(tz='UTC')
     for game in api_games:
-        if etday(game.get('commence_time')) != today:
+        game_day = etday(game.get('commence_time'))
+        if game_day != target_day:
+            continue
+        # Skip any game that has already started
+        if pd.to_datetime(game.get('commence_time'), utc=True) <= now_utc:
             continue
         home, away = game['home_team'], game['away_team']
         h = r.get(norm(home))
@@ -287,7 +293,7 @@ def eligible_picks(api_games, r, today):
                         minimum = 8
                     if gap < minimum:
                         continue
-                    uid = keypick(today, home, away, kind, side, line)
+                    uid = keypick(target_day, home, away, kind, side, line)
                     tier, stake = confidence(gap, kind, min(h[2], a[2]))
                     p = dict(
                         id=uid, home=home, away=away, time=game['commence_time'],
@@ -303,7 +309,7 @@ def eligible_picks(api_games, r, today):
     chosen = []
     used = set()
     for p in ranked:
-        g = keygame(today, p['home'], p['away'])
+        g = keygame(target_day, p['home'], p['away'])
         if g in used:
             continue
         chosen.append(p)
@@ -473,7 +479,7 @@ def render(picks, slate, ledger, parlays, history, errors):
         )
     notes = '; '.join(errors) if errors else 'All available data sources processed.'
     css = '''<style>:root{color-scheme:dark;--bg:#0b1220;--panel:#172338;--text:#ecf3ff;--muted:#afc1d8;--line:#34445d;--accent:#78c8ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,Arial,sans-serif}main{max-width:1180px;margin:auto;padding:18px}header{padding:22px 0}h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:0}h2{margin:0 0 12px;color:var(--accent)}section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0;box-shadow:0 8px 25px #0002}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.metric{padding:16px;border:1px solid var(--line);border-radius:12px;background:#101c30}.metric span,.metric small{display:block;color:var(--muted)}.metric strong{display:block;font-size:1.6rem;margin:4px 0}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--accent);font-size:.85rem}tr:hover td{background:#ffffff08}.badge{display:inline-block;padding:3px 9px;border-radius:20px;background:#3b4961;color:#f2f5fa;white-space:nowrap}.win,.exceptional,.very-strong{background:#164f3c;color:#a7f3ce}.loss,.low{background:#652d37;color:#ffd1d7}.strong{background:#19556b;color:#b2e8ff}.moderate,.pending{background:#66501f;color:#ffe2a0}.push{background:#41465e;color:#e5e7ff}.muted,small{color:var(--muted)}details{padding:12px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600}summary span{display:block;font-weight:400}a{color:var(--accent)}.alert{border-left:4px solid #e5b35c;padding:10px 14px;background:#4d3b1c44;border-radius:6px}@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f6fb;--panel:white;--text:#17243a;--muted:#52647c;--line:#d6e0ed;--accent:#135e93}.metric{background:#f6f9fd}.badge{color:#fff}.win,.exceptional,.very-strong{color:#fff}.loss,.low{color:#fff}.strong{color:#fff}.moderate,.pending{color:#fff}}</style>'''
-    body = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCAAB Edges v3</title>{css}</head><body><main><header><h1>NCAAB Edges <span style="color:var(--accent)">v3</span></h1><p class="muted">Updated {esc(NOW.strftime('%b %d, %Y %I:%M %p'))} ET · Paper-only research dashboard · No wagers placed</p></header><div class="grid">{cards}</div><section><h2>Today's qualified watchlist</h2><p class="muted">Up to 10 picks, one per game. Thresholds: spreads ≥5 points, totals ≥8 points. Stakes are heuristic, not calibrated probabilities. 1 unit = $1; maximum $1 per straight pick.</p>{table(['Game','Market','Selection','Odds','Book','Edge','Tier','Paper stake'],pr,'No picks meet the screening rules today.')}</section><section><h2>Yesterday · {yesterday}</h2><div class="grid">{metric('Yesterday P/L',money(ys['pl']))}{metric('Yesterday record',f'{ys["wins"]}W / {ys["losses"]}L / {ys["pushes"]}P',f'{ys["pending"]} pending')}</div>{table(['Selection','Result','Final away / home','Stake','P/L','Note'],yr,'No selections were recorded yesterday. Missing historical selections are not invented.')}</section><section><h2>Parlay lab · experimental</h2><p class="alert">Maximum 3 legs, 2 suggestions/day, distinct games and one sportsbook. Only strong+ selections. Combined prices are mathematical estimates, not confirmed sportsbook quotes. No verified positive EV or calibrated parlay win probability.</p>{table(['Legs','Book','Combined price','Paper stake','Status','P/L'],par,'No eligible parlays.')}</section><section><h2>Performance history</h2><div class="grid">{''.join(recent)}{metric('Straight P/L',money(ss['pl']))}{metric('Parlay P/L',money(ps['pl']))}{metric('Completed games stored',len(history),'Walk-forward projections when possible')}</div><p class="muted">Paper stakes are frozen when logged. Historical games without archived odds train/evaluate score predictions only, never reconstructed bets.</p></section><section><h2>All games & sportsbook lines</h2><p class="muted">Expand a matchup to see the model projection, FanDuel spread and total, and the difference. Games without sufficient history remain visible.</p>{''.join(sl) or '<p>No games returned for today.</p>'}</section><section><h2>Data status</h2><p>{esc(notes)}</p><p class="muted">Baseline scoring-average model retained for continuity. Opponent-adjusted efficiency and calibrated probabilities require additional validated data; confidence tiers are exploratory. GitHub Actions must commit JSON history files to persist them.</p></section></main></body></html>'''
+    body = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCAAB Edges v3</title>{css}</head><body><main><header><h1>NCAAB Edges <span style="color:var(--accent)">v3</span></h1><p class="muted">Updated {esc(NOW.strftime('%b %d, %Y %I:%M %p'))} ET · Paper-only research dashboard · No wagers placed</p></header><div class="grid">{cards}</div><section><h2>Today's qualified watchlist</h2><p class="muted">Up to 10 picks, one per game. Thresholds: spreads ≥5 points, totals ≥8 points. Stakes are heuristic, not calibrated probabilities. 1 unit = $1; maximum $1 per straight pick.</p>{table(['Game','Market','Selection','Odds','Book','Edge','Tier','Paper stake'],pr,'No upcoming picks meet the screening rules.')}</section><section><h2>Yesterday · {yesterday}</h2><div class="grid">{metric('Yesterday P/L',money(ys['pl']))}{metric('Yesterday record',f'{ys["wins"]}W / {ys["losses"]}L / {ys["pushes"]}P',f'{ys["pending"]} pending')}</div>{table(['Selection','Result','Final away / home','Stake','P/L','Note'],yr,'No selections were recorded yesterday. Missing historical selections are not invented.')}</section><section><h2>Parlay lab · experimental</h2><p class="alert">Maximum 3 legs, 2 suggestions/day, distinct games and one sportsbook. Only strong+ selections. Combined prices are mathematical estimates, not confirmed sportsbook quotes. No verified positive EV or calibrated parlay win probability.</p>{table(['Legs','Book','Combined price','Paper stake','Status','P/L'],par,'No eligible parlays.')}</section><section><h2>Performance history</h2><div class="grid">{''.join(recent)}{metric('Straight P/L',money(ss['pl']))}{metric('Parlay P/L',money(ps['pl']))}{metric('Completed games stored',len(history),'Walk-forward projections when possible')}</div><p class="muted">Paper stakes are frozen when logged. Historical games without archived odds train/evaluate score predictions only, never reconstructed bets.</p></section><section><h2>All games & sportsbook lines</h2><p class="muted">Expand a matchup to see the model projection, FanDuel spread and total, and the difference. Only upcoming games are shown.</p>{''.join(sl) or '<p>No upcoming games returned.</p>'}</section><section><h2>Data status</h2><p>{esc(notes)}</p><p class="muted">Baseline scoring-average model retained for continuity. Opponent-adjusted efficiency and calibrated probabilities require additional validated data; confidence tiers are exploratory. GitHub Actions must commit JSON history files to persist them.</p></section></main></body></html>'''
     (ROOT / 'index.html').write_text(body, encoding='utf-8')
 
 def main():
@@ -482,6 +488,11 @@ def main():
     ledger = load('paper_ledger.json', [])
     parlay_ledger = load('parlay_ledger.json', [])
     history = load('game_history.json', [])
+
+    # One-time: strip any Dec 29 or earlier entries that may have been logged
+    ledger = [p for p in ledger if not etday(p.get('time')) or etday(p.get('time')) > CUTOFF]
+    parlay_ledger = [p for p in parlay_ledger if not etday(p.get('time') or p.get('created')) or etday(p.get('time') or p.get('created')) > CUTOFF]
+
     schedule = None
     box = None
     api = []
@@ -534,15 +545,18 @@ def main():
             r = ratings(box_rows(box, today), today)
         except Exception as e:
             errors.append('Ratings unavailable: ' + str(e))
-    picks, slate = eligible_picks(api, r, today)
+
+    # Only look at tomorrow (or later) for the published watchlist and slate
+    target = today + timedelta(days=1)
+    picks, slate = eligible_picks(api, r, target)
+
     existing = {p['id'] for p in ledger}
-    daily_risk = sum(float(p.get('stake', 0)) for p in ledger if etday(p.get('time')) == today)
+    daily_risk = sum(float(p.get('stake', 0)) for p in ledger if etday(p.get('time')) == target)
     new = []
     for p in picks:
-        if p['id'] in existing or pd.to_datetime(p['time'], utc=True) <= pd.Timestamp.now(tz='UTC'):
+        if p['id'] in existing:
             continue
-        # One-time: do not log any games on or before Dec 29, 2026
-        if etday(p.get('time')) and etday(p.get('time')) <= datetime(2026, 12, 29).date():
+        if etday(p.get('time')) and etday(p.get('time')) <= CUTOFF:
             continue
         if daily_risk + p['stake'] > 5:
             continue
