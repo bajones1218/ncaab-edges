@@ -17,7 +17,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T23:02:44.085566-05:00"
+    "created": "2026-12-29T23:02:44.085566-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-30|georgia tech yellow jackets|duke blue devils|spreads|georgia tech yellow jackets|20.5",
@@ -37,7 +38,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T23:02:44.085566-05:00"
+    "created": "2026-12-29T23:02:44.085566-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-30|michigan wolverines|toledo rockets|spreads|toledo rockets|23.5",
@@ -57,7 +59,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T23:02:44.085566-05:00"
+    "created": "2026-12-29T23:02:44.085566-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-30|memphis tigers|east carolina pirates|spreads|east carolina pirates|18.5",
@@ -77,7 +80,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T23:02:44.085566-05:00"
+    "created": "2026-12-29T23:02:44.085566-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-30|oakland golden grizzlies|green bay phoenix|spreads|green bay phoenix|2.5",
@@ -97,7 +101,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T23:02:44.085566-05:00"
+    "created": "2026-12-29T23:02:44.085566-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-30|vmi keydets|furman paladins|spreads|vmi keydets|7.5",
@@ -117,6 +122,7 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T23:02:44.085566-05:00"
+    "created": "2026-12-29T23:02:44.085566-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   }
 ]
