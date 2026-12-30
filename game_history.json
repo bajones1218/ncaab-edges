@@ -33586,5 +33586,17 @@
     "margin": 43.0,
     "model_version": "v3-baseline",
     "prediction_status": "insufficient_pre_game_history"
+  },
+  {
+    "key": "2026-11-11|hornets|panhandle state",
+    "date": "2026-11-11",
+    "home": "Hornets",
+    "away": "PANHANDLE ST",
+    "home_score": 66.0,
+    "away_score": 60.0,
+    "total": 126.0,
+    "margin": 6.0,
+    "model_version": "v3-baseline",
+    "prediction_status": "insufficient_pre_game_history"
   }
 ]

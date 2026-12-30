@@ -17,7 +17,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T21:54:59.871974-05:00"
+    "created": "2026-12-29T21:54:59.871974-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-29|utah utes|air force falcons|spreads|air force falcons|11.5",
@@ -37,7 +38,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T21:54:59.871974-05:00"
+    "created": "2026-12-29T21:54:59.871974-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2026-12-29|saint marys gaels|princeton tigers|spreads|princeton tigers|13.5",
@@ -57,6 +59,7 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-29T21:54:59.871974-05:00"
+    "created": "2026-12-29T21:54:59.871974-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   }
 ]
