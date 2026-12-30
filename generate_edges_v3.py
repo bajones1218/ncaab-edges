@@ -541,6 +541,9 @@ def main():
     for p in picks:
         if p['id'] in existing or pd.to_datetime(p['time'], utc=True) <= pd.Timestamp.now(tz='UTC'):
             continue
+        # One-time: do not log any games on or before Dec 29, 2026
+        if etday(p.get('time')) and etday(p.get('time')) <= datetime(2026, 12, 29).date():
+            continue
         if daily_risk + p['stake'] > 5:
             continue
         p.update(status='pending', created=NOW.isoformat())
