@@ -32,7 +32,7 @@ ALIASES = {
     'pennsylvania': 'penn',
     'saint marys': 'saint marys',
     'st marys': 'saint marys',
-    'prairie view': 'prairie view a and m',
+    'prairie view panthers': 'prairie view am panthers',
     'new orleans': 'new orleans',
     'omaha': 'omaha',
 }
@@ -42,11 +42,13 @@ HEADERS = {'User-Agent': 'ncaab-paper-tracker/3.0'}
 def norm(s):
     if not s:
         return ''
-    s = re.sub(r'[^a-z0-9 ]', '', str(s).lower())
+    s = re.sub(r'&', ' and ', str(s).lower())
+    s = re.sub(r'[^a-z0-9 ]', '', s)
     s = re.sub(r'\s+', ' ', s).strip()
     s = re.sub(r'\bst\b', 'state', s)
     s = re.sub(r'\bst\.', 'state', s)
     s = re.sub(r'\buniv\b', 'university', s)
+    s = re.sub(r'\ba and m\b', 'am', s)
     return ALIASES.get(s, s)
 
 def etday(s):
