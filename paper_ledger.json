@@ -143,7 +143,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-31T15:02:17.797559-05:00"
+    "created": "2026-12-31T15:02:17.797559-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-01|siena saints|iona gaels|totals|under|162.5",
@@ -163,6 +164,7 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2026-12-31T15:02:17.797559-05:00"
+    "created": "2026-12-31T15:02:17.797559-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   }
 ]
