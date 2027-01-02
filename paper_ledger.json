@@ -185,7 +185,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|purdue boilermakers|rutgers scarlet knights|spreads|rutgers scarlet knights|7.5",
@@ -205,7 +206,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|houston cougars|tcu horned frogs|spreads|tcu horned frogs|13.5",
@@ -225,7 +227,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|pacific tigers|santa clara broncos|spreads|pacific tigers|5.5",
@@ -245,7 +248,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|virginia cavaliers|smu mustangs|spreads|smu mustangs|13.5",
@@ -265,7 +269,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|louisville cardinals|stanford cardinal|spreads|stanford cardinal|11.5",
@@ -285,7 +290,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|michigan wolverines|washington huskies|spreads|washington huskies|12.5",
@@ -305,7 +311,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|vcu rams|duquesne dukes|spreads|duquesne dukes|14.5",
@@ -325,7 +332,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|wisconsin badgers|illinois fighting illini|totals|under|167.5",
@@ -345,7 +353,8 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   },
   {
     "id": "2027-01-02|texas longhorns|florida gators|spreads|texas longhorns|-1.5",
@@ -365,6 +374,7 @@
     "mode": "paper",
     "model_version": "v3-baseline",
     "status": "pending",
-    "created": "2027-01-01T15:11:33.929824-05:00"
+    "created": "2027-01-01T15:11:33.929824-05:00",
+    "grade_note": "Awaiting unique completed schedule match"
   }
 ]
